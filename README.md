@@ -41,7 +41,7 @@ flowchart LR
 | [Fridge Monitor](https://github.com/boodskap/fridge-monitor) | Fridge or freezer too warm, or its door open | USB rechargeable |
 | [Power Monitor](https://github.com/boodskap/power-monitor) | Electricity used, and by what | USB rechargeable |
 
-To make your own, see [Making a new sensor](#making-a-new-sensor)
+To make your own, see [Making a new sensor](#making-a-new-sensor).
 
 ## Parts and cost
 
