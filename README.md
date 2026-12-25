@@ -1,6 +1,6 @@
 # LoRa Receiver
 
-One receiver for all your battery sensors at home. It hears them by LoRa, shows their readings on its display and its own web page, and passes them on to Boodskap.
+One receiver for all your battery sensors at home. It hears them by LoRa, shows their readings on its display and its own web page, and passes them on to [Boodskap](https://boodskap.io), an IoT platform.
 
 It does not matter what a sensor measures. Each report says what is in it, so a new sensor product works with a receiver that is already on somebody's shelf.
 
