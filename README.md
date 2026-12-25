@@ -43,6 +43,14 @@ flowchart LR
 
 To make your own, see [Making a new sensor](#making-a-new-sensor).
 
+## How it fits together
+
+![Cutaway of the receiver on a shelf, with its board, antenna and USB-C power](docs/images/cutaway.png)
+
+![Exploded view of the receiver with every part named](docs/images/exploded.png)
+
+The pictures are drawn from the 3D model. Small details on the bought boards are simplified, and the four small screws are not shown.
+
 ## Parts and cost
 
 About **₹3,100** before delivery, at Indian shop prices with GST seen in December 2026.
