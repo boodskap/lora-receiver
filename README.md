@@ -132,6 +132,10 @@ These are uncertified proofs of concept. They do not replace a certified alarm o
 | [Remote Buzzer](https://github.com/boodskap/remote-buzzer) | Sounds in another room when a sensor has news | USB charger, battery backup |
 | [LoRa Range Tester](https://github.com/boodskap/range-tester) | Whether a sensor would be heard at a place | USB rechargeable |
 
+### Extra power for the solar products
+
+The [Wind Charger](https://github.com/boodskap/wind-charger) is a small windmill that plugs into a sensor's solar socket. It is meant for open, windy places with little sun, and does not report anything itself. Between houses it usually gives too little.
+
 To make your own, see [Making a new sensor](#making-a-new-sensor).
 
 ## How it fits together
