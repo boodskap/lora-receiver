@@ -17,3 +17,6 @@ constexpr uint16_t LORA_PREAMBLE = 12;
 
 constexpr size_t MAX_SENSORS = 32;   // sensors that one receiver keeps
 constexpr int8_t ANSWER_POWER_DBM = 14;
+
+constexpr bool DISPLAY_TURNED = false;  // true turns the picture round, if it stands on its head in your case
+constexpr bool BEEP_ON_WARNING = true;  // only with the receiver board, which has a buzzer

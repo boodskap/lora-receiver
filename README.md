@@ -69,6 +69,42 @@ There is no soldering, only the antenna cable and USB-C power.
 
 ![Receiver wiring diagram](docs/images/receiver_wiring.png)
 
+## Circuit board
+
+The receiver works without this board. It adds three things: a large button, a buzzer and a red light for warnings.
+
+![Top and bottom of the receiver's circuit board](docs/images/pcb.png)
+
+![The circuit board with the Heltec board plugged on](docs/images/pcb_assembled.png)
+
+> [!IMPORTANT]
+> This board has been designed and checked on a computer only. Nobody has made or tested one. Have someone qualified review it before you order it.
+
+The same Heltec board plugs onto it, and USB-C still powers everything. The program is the same too: it uses the buzzer and light if they are there. When a sensor reports trouble or passes a limit that you set, the light comes on and the buzzer gives three short beeps every 10 seconds, and after 5 minutes every minute. Any press of the button stops the beeps until another sensor is in trouble.
+
+| File in [`hardware/pcb`](hardware/pcb) | For |
+|---|---|
+| [`fabrication/receiver_gerbers.zip`](hardware/pcb/fabrication/receiver_gerbers.zip) | The board maker: 2 layers, 1.6 mm, lead-free finish |
+| [`receiver_parts_list.csv`](hardware/pcb/fabrication/receiver_parts_list.csv), [`receiver_placement.csv`](hardware/pcb/fabrication/receiver_placement.csv) | Buying and placing the parts |
+| [`receiver_schematic.pdf`](hardware/pcb/fabrication/receiver_schematic.pdf), [`receiver_assembly_drawing.pdf`](hardware/pcb/fabrication/receiver_assembly_drawing.pdf) | Building and reviewing |
+| `receiver.kicad_pro` | Changing the board in KiCad 9 |
+
+It needs a deeper case:
+
+![Exploded view of the receiver with the circuit board](docs/images/exploded_with_board.png)
+
+Print [`receiver_board_case.stl`](hardware/stl/receiver_board_case.stl), which needs a small area of supports, [`receiver_board_bezel.stl`](hardware/stl/receiver_board_bezel.stl) and [`receiver_button.stl`](hardware/stl/receiver_button.stl). You also need two 1x18 sockets (2.54 mm, 8.5 mm high), three M2.5 x 5 mm screws for the board and four M2.5 x 10 mm screws for the frame.
+
+1. Solder the small parts, then the push button, the buzzer (plus to **+**) and the two sockets. The light stands on a 13 mm spacer, with its long leg at **+**. Cut the pins on the back to 2 mm or less.
+2. Solder the pin rows that come with the Heltec board to it, pins down and display up.
+3. Check with a meter that 3V3 and GND are not joined.
+4. Screw the board into the case. Fit the antenna and its cable, then plug the Heltec board on with its **USB-C socket at the end marked USB**. The wrong way round puts the supply on the wrong pins.
+5. Put the button cap in from behind the frame and close it. If the cap presses all the time, file its thin end a little shorter.
+
+If the picture on the display stands on its head in your case, set `DISPLAY_TURNED` in [`config.h`](firmware/receiver/config.h) to `true`.
+
+The spacing of the two pin rows is from Heltec's drawing of the V4 board, which Heltec calls pin compatible. Measure your V3 board before you order: the rows should be 22.86 mm apart. To make this a product, the next step is one board with its own certified radio module in place of the Heltec board.
+
 ## Loading the firmware
 
 The program loads from the Arduino IDE over USB-C. **Fit the antenna before you power the radio.**
@@ -132,7 +168,7 @@ A sensor on another board only has to speak the same [radio protocol](protocol/P
 ## Limits and cautions
 
 - **Not a LoRaWAN gateway.** Sensors send to this receiver in their own simple format. For LoRaWAN you need a gateway and a network server.
-- **Not an alarm.** Reports can get lost, and a warning is only shown on the display and the web page. Do not rely on it where people could get hurt.
+- **Not an alarm.** Reports can get lost, and a warning only shows on the display and the web page, and beeps if you built the circuit board. Do not rely on it where people could get hurt.
 - **Not secret.** Reports are signed, so they cannot be forged without your key, but anybody in range can read them. LoRaWAN encrypts them.
 - **One at a time.** Two sensors that send at the same moment disturb each other. They try again after a random wait, and few sensors with long pauses work best. Range and the number of sensors have not been tested.
 - **Radio rules.** It uses 865.4 MHz, in India's licence-exempt 865 to 868 MHz band. Other countries have other rules. Selling it would need equipment type approval.
@@ -144,9 +180,10 @@ A sensor on another board only has to speak the same [radio protocol](protocol/P
 | [`firmware/receiver`](firmware/receiver) | The receiver's program, for the Heltec V3 |
 | [`protocol`](protocol) | What sensors and the receiver say to each other, and the LoRaWAN payload formatter |
 | [`examples/new_sensor`](examples/new_sensor) | Starting point for a new sensor |
-| [`hardware/stl`](hardware/stl) | The printed case |
+| [`hardware/stl`](hardware/stl) | The printed case, and the deeper one for the circuit board (`receiver_board_*` and `receiver_button`) |
+| [`hardware/pcb`](hardware/pcb) | The optional circuit board: KiCad project, files for the board maker, parts list |
 | [`tests`](tests) | Checks that need no hardware: `tests/run.sh` |
 
 ## License
 
-[MIT](LICENSE). The programs use these libraries, which have their own licenses: [RadioLib](https://github.com/jgromes/RadioLib) (MIT), [U8g2](https://github.com/olikraus/u8g2) (BSD 2-clause) and [Boodskap for Arduino](https://github.com/boodskap/boodskap-arduino) (Apache-2.0).
+[MIT](LICENSE). The programs use these libraries, which have their own licenses: [RadioLib](https://github.com/jgromes/RadioLib) (MIT), [U8g2](https://github.com/olikraus/u8g2) (BSD 2-clause) and [Boodskap for Arduino](https://github.com/boodskap/boodskap-arduino) (Apache-2.0). The board's STEP file contains 3D models of standard parts from KiCad's library, which is CC BY-SA 4.0 with an exception for use in designs.

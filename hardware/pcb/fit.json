@@ -1,0 +1,6 @@
+{
+ "case": "../receiver_with_board.step",
+ "z": -19.5,
+ "ignore": ["Receiver circuit board"],
+ "add": [{"name": "Warning light on its 13 mm spacer", "box": [3.4, 3.4, 5.3], "at": [-17.0, 6.27, -4.9]}]
+}

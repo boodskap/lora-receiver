@@ -1,0 +1,11 @@
+Comment,Designator,Footprint,Manufacturer part or type,Description,Qty,LCSC part (choose and check),Fitted by
+3V active,BZ1,Buzzer_12x9.5RM7.6,"Active 3 V, 12 x 9.5 mm, pins 7.6 mm","Active buzzer 3 V, 12 mm, at most 30 mA",1,,by hand
+10uF,C1,C_0805_2012Metric,10uF X5R 10 V 0805,"Ceramic capacitor 10uF, X5R 10 V, 0805",1,,board maker or by hand
+1N4148W,D1,D_SOD-123,1N4148W,"Diode, SOD-123, takes the buzzer coil's kick",1,,board maker or by hand
+RED,D2,LED_D3.0mm,"Red LED 3 mm, on a 13 mm spacer","Red LED, 3 mm, standing on a spacer",1,,by hand
+SS8550,Q2,SOT-23,SS8550,"PNP transistor, SOT-23, pins 1 B, 2 E, 3 C",1,,board maker or by hand
+470,R1,R_0805_2012Metric,470 1% 0805,"Resistor 470, 0805",1,,board maker or by hand
+1k,R4,R_0805_2012Metric,1k 1% 0805,"Resistor 1k, 0805",1,,board maker or by hand
+100k,R5,R_0805_2012Metric,100k 1% 0805,"Resistor 100k, 0805",1,,board maker or by hand
+NEXT,SW1,SW_PUSH_6mm_H8mm,"6 x 6 mm push button, 8 mm high","Push button 6 x 6 mm, 8 mm high",1,,by hand
+Heltec WiFi LoRa 32 V3,U1,Heltec_LoRa32_V3_Sockets,"Two 1x18 sockets, 2.54 mm, 8.5 mm high","Display and radio board, plugged on two 1x18 sockets",1,,by hand

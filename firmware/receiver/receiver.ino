@@ -15,6 +15,7 @@
 #include "config.h"
 #include "sensor_link.h"
 #include "sensors.h"
+#include "warner.h"
 #include "web_page.h"
 
 // Pins fixed on the Heltec V3 board
@@ -22,13 +23,16 @@ constexpr int LORA_CS_PIN = 8, LORA_IRQ_PIN = 14, LORA_RESET_PIN = 12, LORA_BUSY
 constexpr int LORA_SCK_PIN = 9, LORA_MISO_PIN = 11, LORA_MOSI_PIN = 10;
 constexpr int OLED_SDA_PIN = 17, OLED_SCL_PIN = 18, OLED_RESET_PIN = 21, OLED_POWER_PIN = 36;
 constexpr int BUTTON_PIN = 0;
+// Pins of the receiver board, which is optional: LOW switches the buzzer on, HIGH the light
+constexpr int BUZZER_PIN = 47, LIGHT_PIN = 48;
 
 SX1262 radio = new Module(LORA_CS_PIN, LORA_IRQ_PIN, LORA_RESET_PIN, LORA_BUSY_PIN);
-U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2_R0, OLED_RESET_PIN, OLED_SCL_PIN, OLED_SDA_PIN);
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(DISPLAY_TURNED ? U8G2_R2 : U8G2_R0, OLED_RESET_PIN, OLED_SCL_PIN, OLED_SDA_PIN);
 WebServer server(80);
 Preferences store;
 Sensors sensors;
 BoodskapSender boodskap;
+Warner warner;
 
 struct Settings {
   String homeSsid, homePass, apPass;
@@ -515,6 +519,9 @@ void handlePacket() {
 void setup() {
   Serial.begin(115200);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, HIGH);
+  pinMode(LIGHT_PIN, OUTPUT);
   pinMode(OLED_POWER_PIN, OUTPUT);
   digitalWrite(OLED_POWER_PIN, LOW);  // LOW switches the display on
   delay(50);
@@ -564,6 +571,17 @@ void setup() {
   draw();
 }
 
+// One bit for each sensor in trouble. The last word of a sensor that has gone silent still counts.
+uint32_t troubledSensors() {
+  static_assert(MAX_SENSORS <= 32, "one bit for each sensor");
+  uint32_t bits = 0;
+  for (size_t i = 0; i < MAX_SENSORS; i++) {
+    const Sensor& s = sensors[i];
+    if (s.used() && (s.alarm() || s.isLow() || s.isHigh())) bits |= 1UL << i;
+  }
+  return bits;
+}
+
 void loop() {
   if (packetWaiting) handlePacket();
   server.handleClient();
@@ -575,12 +593,17 @@ void loop() {
     changedAt = millis();
     wasPressed = pressed;
     if (pressed) {
+      warner.silence();
       nextScreen(true);
       screenChangedAt = millis();
       holdScreenMs = 60000;
       draw();
     }
   }
+
+  warner.update(troubledSensors(), millis());
+  digitalWrite(BUZZER_PIN, warner.buzzer && BEEP_ON_WARNING ? LOW : HIGH);
+  digitalWrite(LIGHT_PIN, warner.light ? HIGH : LOW);
 
   static uint32_t drawnAt = 0;
   if (sensors.count() > 0 && millis() - screenChangedAt > holdScreenMs) {

@@ -8,6 +8,8 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 g++ -std=c++11 -Wall -Wextra tests/test_sensor_link.cpp -o "$out/link"
 g++ -std=c++17 -Wall -Wextra -Itests/fake_arduino tests/test_sensors.cpp -o "$out/sensors"
+g++ -std=c++17 -Wall -Wextra tests/test_warner.cpp -o "$out/warner"
 "$out/link"
 "$out/sensors"
+"$out/warner"
 node tests/test_payload_formatter.js
