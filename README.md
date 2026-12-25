@@ -30,16 +30,107 @@ flowchart LR
 
 ## Sensors that work with it
 
+There are 58. Each has its own repository with the print files, the program and the circuit board. All are prototypes that nobody has built yet.
+
+### Water
+
 | Sensor | What it tells you | Power |
 |---|---|---|
 | [Tank Sensor](https://github.com/boodskap/tank-sensor) | How full the water tank is | Solar |
+| [Well Level Sensor](https://github.com/boodskap/well-sensor) | How high the water stands in a well or borewell | Solar |
 | [Flow Sensor](https://github.com/boodskap/flow-sensor) | Water used in 24 hours, and water that never stops running | Solar |
 | [Pump Monitor](https://github.com/boodskap/pump-monitor) | Pump running, running dry or left on | Solar |
-| [Soil Sensor](https://github.com/boodskap/soil-sensor) | When a plant needs water | Solar |
+| [Pressure Sensor](https://github.com/boodskap/pressure-sensor) | Water pressure in a pipe, and when it stays low | Solar |
 | [Leak Sensor](https://github.com/boodskap/leak-sensor) | Water on the floor | USB rechargeable |
+| [Flood Sensor](https://github.com/boodskap/flood-sensor) | Water that has risen to a height you choose | Solar |
+| [Water Purifier Monitor](https://github.com/boodskap/purifier-monitor) | How much is dissolved in the purified water | USB rechargeable |
+| [Water Can Scale](https://github.com/boodskap/water-can-scale) | When to order the next 20 litre can | USB rechargeable |
+| [Hot Water Sensor](https://github.com/boodskap/hot-water-sensor) | Hot water ready, or the geyser left on | USB rechargeable |
+| [Fish Tank Monitor](https://github.com/boodskap/fish-tank-monitor) | Water too warm, too cold or too low | USB rechargeable |
+
+### Kitchen and home
+
+| Sensor | What it tells you | Power |
+|---|---|---|
 | [LPG Scale](https://github.com/boodskap/lpg-scale) | Days of cooking gas left | USB rechargeable |
 | [Fridge Monitor](https://github.com/boodskap/fridge-monitor) | Fridge or freezer too warm, or its door open | USB rechargeable |
+| [Pantry Scale](https://github.com/boodskap/pantry-scale) | When to buy more rice, flour, dal or sugar | USB rechargeable |
+| [Stove Reminder](https://github.com/boodskap/stove-reminder) | A stove that has been hot for a long time | USB rechargeable |
+| [Washing Sensor](https://github.com/boodskap/washing-sensor) | When the washing machine has finished | USB rechargeable |
+| [Bin Level Sensor](https://github.com/boodskap/bin-sensor) | How full the bin is | USB rechargeable |
+| [Pet Bowl Scale](https://github.com/boodskap/pet-bowl) | When the pet's bowl needs filling | USB rechargeable |
+| [Medicine Reminder](https://github.com/boodskap/medicine-reminder) | A medicine box that was not opened | USB rechargeable |
+
+### Rooms and air
+
+| Sensor | What it tells you | Power |
+|---|---|---|
+| [Room Climate Sensor](https://github.com/boodskap/climate-sensor) | Temperature, humidity, and damp that may bring mould | USB rechargeable |
+| [Fresh Air Monitor](https://github.com/boodskap/co2-monitor) | Carbon dioxide in a room, and when to open a window | USB rechargeable |
+| [AC Monitor](https://github.com/boodskap/ac-monitor) | When the air conditioner's cooling gets weak | USB rechargeable |
+| [Noise Monitor](https://github.com/boodskap/noise-monitor) | How loud a room is. It never records sound | USB rechargeable |
+| [Motion Sensor](https://github.com/boodskap/motion-sensor) | Somebody moving in a room, hall or staircase | USB rechargeable |
+| [Room Presence Sensor](https://github.com/boodskap/presence-sensor) | Whether somebody is in a room, even sitting still | USB rechargeable |
+
+### Doors, gates and outside
+
+| Sensor | What it tells you | Power |
+|---|---|---|
+| [Door Sensor](https://github.com/boodskap/door-sensor) | Door or window open, or left open | USB rechargeable |
+| [Gate Sensor](https://github.com/boodskap/gate-sensor) | Gate open, or left open | Solar |
+| [Letterbox Sensor](https://github.com/boodskap/letterbox-sensor) | Post has arrived | USB rechargeable |
+| [Vehicle Sensor](https://github.com/boodskap/vehicle-sensor) | A car coming in or leaving | Solar |
+| [Snapshot Camera](https://github.com/boodskap/snapshot-camera) | That something moved. Its picture goes over your home Wi-Fi | Solar |
+| [Locker Shake Sensor](https://github.com/boodskap/shake-sensor) | Somebody handling a locker, cupboard or cash box | USB rechargeable |
+| [Pet Finder Collar](https://github.com/boodskap/pet-finder) | Where your dog is | USB rechargeable |
+
+### Garden and weather
+
+| Sensor | What it tells you | Power |
+|---|---|---|
+| [Soil Sensor](https://github.com/boodskap/soil-sensor) | When a plant needs water | Solar |
+| [Plant Waterer](https://github.com/boodskap/plant-waterer) | Soil moisture, and the water it gave by itself | Solar |
+| [Compost Monitor](https://github.com/boodskap/compost-monitor) | Heap too hot, or ready for turning | Solar |
+| [Balcony Sensor](https://github.com/boodskap/balcony-sensor) | Temperature and humidity outdoors | Solar |
+| [Rain Gauge](https://github.com/boodskap/rain-gauge) | Rain of the last 24 hours, and how hard it rains | Solar |
+| [Wind Meter](https://github.com/boodskap/wind-meter) | Wind speed and gusts | Solar |
+| [Sun Meter](https://github.com/boodskap/sun-meter) | UV index and brightness | Solar |
+| [Dust Monitor](https://github.com/boodskap/dust-monitor) | Fine dust in the outside air | Solar |
+| [Weather Station](https://github.com/boodskap/weather-station) | Wind, rain, temperature, humidity and air pressure | Solar |
+| [Storm Notice](https://github.com/boodskap/storm-notice) | Lightning that may be near | USB rechargeable |
+
+### Electricity
+
+| Sensor | What it tells you | Power |
+|---|---|---|
 | [Power Monitor](https://github.com/boodskap/power-monitor) | Electricity used, and by what | USB rechargeable |
+| [Solar Monitor](https://github.com/boodskap/solar-monitor) | What the rooftop solar panels make | USB rechargeable |
+| [Inverter Battery Monitor](https://github.com/boodskap/inverter-monitor) | Inverter battery low, hot or not charging | USB rechargeable |
+| [Power Cut Alarm](https://github.com/boodskap/power-cut-alarm) | When the electricity goes off and comes back | USB charger, battery backup |
+| [Smart Plug](https://github.com/boodskap/smart-plug) | Switches a socket, and estimates its power | USB charger, battery backup |
+| [Mains Switch](https://github.com/boodskap/mains-switch) | Switches a lamp or another small load | USB charger, battery backup |
+
+### Safety and health
+
+These are uncertified proofs of concept. They do not replace a certified alarm or a medical device, so do not rely on them to protect anybody.
+
+| Sensor | What it tells you | Power |
+|---|---|---|
+| [Smoke Monitor](https://github.com/boodskap/smoke-monitor) | Smoke at the ceiling | USB rechargeable |
+| [Gas Leak Monitor](https://github.com/boodskap/gas-leak-monitor) | Cooking gas (LPG) in the air | USB charger, battery backup |
+| [Carbon Monoxide Monitor](https://github.com/boodskap/co-monitor) | Carbon monoxide in the air | USB rechargeable |
+| [Fall Monitor](https://github.com/boodskap/fall-monitor) | A person who may have fallen | USB charger, battery backup |
+| [Sleep Monitor](https://github.com/boodskap/sleep-monitor) | Somebody in bed, and a rough breathing rate and pulse | USB charger, battery backup |
+| [Pulse and Oxygen Spot Check](https://github.com/boodskap/pulse-monitor) | Pulse and a rough blood oxygen number, when you press its button | USB rechargeable |
+| [Call Button](https://github.com/boodskap/call-button) | Somebody is calling | USB rechargeable |
+
+### Tools that go with them
+
+| Product | What it does | Power |
+|---|---|---|
+| [Wall Display](https://github.com/boodskap/wall-display) | Shows all readings on a screen, over your home Wi-Fi | USB rechargeable |
+| [Remote Buzzer](https://github.com/boodskap/remote-buzzer) | Sounds in another room when a sensor has news | USB charger, battery backup |
+| [LoRa Range Tester](https://github.com/boodskap/range-tester) | Whether a sensor would be heard at a place | USB rechargeable |
 
 To make your own, see [Making a new sensor](#making-a-new-sensor).
 
