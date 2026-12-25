@@ -30,8 +30,18 @@ flowchart LR
 
 ## Sensors that work with it
 
-- [Tank Sensor](https://github.com/boodskap/tank-sensor), a solar level sensor for water tanks
-- Your own: see [Making a new sensor](#making-a-new-sensor)
+| Sensor | What it tells you | Power |
+|---|---|---|
+| [Tank Sensor](https://github.com/boodskap/tank-sensor) | How full the water tank is | Solar |
+| [Flow Sensor](https://github.com/boodskap/flow-sensor) | Water used in 24 hours, and water that never stops running | Solar |
+| [Pump Monitor](https://github.com/boodskap/pump-monitor) | Pump running, running dry or left on | Solar |
+| [Soil Sensor](https://github.com/boodskap/soil-sensor) | When a plant needs water | Solar |
+| [Leak Sensor](https://github.com/boodskap/leak-sensor) | Water on the floor | USB rechargeable |
+| [LPG Scale](https://github.com/boodskap/lpg-scale) | Days of cooking gas left | USB rechargeable |
+| [Fridge Monitor](https://github.com/boodskap/fridge-monitor) | Fridge or freezer too warm, or its door open | USB rechargeable |
+| [Power Monitor](https://github.com/boodskap/power-monitor) | Electricity used, and by what | USB rechargeable |
+
+To make your own, see [Making a new sensor](#making-a-new-sensor)
 
 ## Parts and cost
 
