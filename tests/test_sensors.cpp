@@ -10,7 +10,7 @@ static void hear(Sensor& s, std::initializer_list<Item> values) {
   s.latest = Report();
   for (const Item& v : values) s.latest.values.add(v.code, v.value);
   s.heard = true;
-  s.heardAt = millis();
+  s.heardAtUs = esp_timer_get_time();
   s.chooseMain();
   s.remember();
 }
@@ -60,6 +60,8 @@ int main() {
   CHECK(s.isStale());
   s.latest.flags = kBatteryLow;
   CHECK(!s.isStale());
+  fakeMillis() += 1ULL << 32;  // 49.7 days, when millis() starts again
+  CHECK(s.isStale());
 
   // After a power cut everything that matters is still there, and no old message gets in
   all.accept(a, 100); all.accept(a, 110); all.accept(a, 140);

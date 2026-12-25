@@ -494,7 +494,7 @@ void handleReport(const sensorlink::Report& report) {
   s.latest = report;
   s.heard = true;
   if (s.chooseMain() || changed) sensors.save(place);
-  s.heardAt = millis();
+  s.heardAtUs = esp_timer_get_time();
   s.refused = 0;
   s.remember();
   sendToBoodskap(place);

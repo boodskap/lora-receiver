@@ -2,6 +2,7 @@
 #pragma once
 #include <Arduino.h>
 #include <Preferences.h>
+#include <esp_timer.h>
 
 #include "config.h"
 #include "sensor_link.h"
@@ -37,7 +38,7 @@ struct Sensor {
   sensorlink::Report latest;
   SettingItems settings;       // as the sensor last told them
   bool heard = false;
-  uint32_t heardAt = 0;
+  int64_t heardAtUs = 0;       // millis() starts again after 49 days: a silent sensor would look fresh
   float rssiDbm = 0, snrDb = 0;
   uint32_t lastSequence = 0;   // the newest one accepted, also from before a restart
   uint32_t savedSequence = 0;
@@ -51,7 +52,7 @@ struct Sensor {
   size_t historyCount = 0, historyNext = 0;
 
   bool used() const { return saved.id != 0; }
-  uint32_t ageSeconds() const { return (millis() - heardAt) / 1000; }
+  uint32_t ageSeconds() const { return (esp_timer_get_time() - heardAtUs) / 1000000; }
   const sensorlink::Item* mainValue() const { return heard ? latest.values.find(saved.mainCode) : nullptr; }
   bool isLow() const { return saved.warnBelow && mainValue() && asNumber(*mainValue()) < saved.lowLimit; }
   bool isHigh() const { return saved.warnAbove && mainValue() && asNumber(*mainValue()) > saved.highLimit; }

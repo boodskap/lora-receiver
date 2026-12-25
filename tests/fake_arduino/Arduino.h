@@ -12,5 +12,5 @@ class String : public std::string {
   String operator+(size_t n) const { return std::string(*this) + std::to_string(n); }
   bool isEmpty() const { return empty(); }
 };
-inline uint32_t& fakeMillis() { static uint32_t now = 0; return now; }
+inline uint64_t& fakeMillis() { static uint64_t now = 0; return now; }
 inline uint32_t millis() { return fakeMillis(); }
