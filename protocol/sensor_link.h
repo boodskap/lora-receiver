@@ -105,6 +105,19 @@ static const ValueKind kValueKinds[] = {
     {71, "latitude", "", "Latitude", "°", 5, false, false},
     {72, "longitude", "", "Longitude", "°", 5, false, false},
     {73, "signal_noise", "_db", "Signal above noise", "dB", 0, false, false},
+    {74, "gas", "_lel_percent", "Gas, share of the explosive level", "%", 1, false, false},
+    {75, "gas_leak", "", "Gas leak", "", 0, true, true},
+    {76, "smoke", "", "Smoke", "", 0, true, true},
+    {77, "co", "_ppm", "Carbon monoxide", "ppm", 0, false, false},
+    {78, "co_alarm", "", "Carbon monoxide alarm", "", 0, true, true},
+    {79, "fallen", "", "Someone may have fallen", "", 0, true, true},
+    {80, "pulse", "_bpm", "Pulse", "beats/min", 0, false, false},
+    {81, "oxygen", "_percent", "Blood oxygen", "%", 1, false, false},
+    {82, "breathing", "_per_min", "Breathing", "breaths/min", 1, false, false},
+    {83, "in_bed", "", "In bed", "", 0, true, false},
+    {84, "switched_on", "", "Switched on", "", 0, true, false},
+    {85, "sensor_fault", "", "Sensor needs checking", "", 0, true, true},
+    {86, "photos", "", "Photos", "", 0, false, false},
 };
 enum ValueCode : uint8_t {
   kDistance = 1, kLevel, kVolume, kTemperature, kHumidity, kAirPressure, kWeight, kVoltage, kCurrent, kPower, kEnergy, kFlow, kCount,
@@ -114,6 +127,7 @@ enum ValueCode : uint8_t {
   kUvIndex, kWindSpeed, kWindGust, kWindDirection, kNoise, kNoisePeak, kLightningDistance, kMainsOn, kPowerCut, kOutageMinutes, kCalled, kFull,
   kFinished, kMissed, kDisturbed, kLeftOpen, kWaterHigh, kWaterLow, kRefill, kMouldRisk, kStuffy, kArrived, kPresence, kVehicle, kHotWater, kWatering,
   kWaterGivenMl, kCooling, kRain24h, kRainRate, kPm1, kPm10, kEnergyToday, kLatitude, kLongitude, kSignalNoise,
+  kGasLel, kGasLeak, kSmoke, kCo, kCoAlarm, kFallen, kPulse, kOxygen, kBreathing, kInBed, kSwitchedOn, kSensorFault, kPhotos,
 };
 
 struct SettingKind {
@@ -173,6 +187,12 @@ static const SettingKind kSettingKinds[] = {
     {45, "water_seconds", "Water for", "s", 1, 3600, 0},
     {46, "water_below_percent", "Water when the soil is below", "%", 0, 100, 0},
     {47, "still_min", "Finished after standing still for", "minutes", 1, 60, 0},
+    {48, "switch_on", "Switch on (1) or off (0)", "", 0, 1, 0},
+    {49, "high_gas_percent", "Gas alarm above, share of the explosive level", "%", 1, 50, 0},
+    {50, "high_co_ppm", "Carbon monoxide alarm above", "ppm", 10, 400, 0},
+    {51, "low_pulse", "Pulse too low below", "beats/min", 20, 200, 0},
+    {52, "high_pulse", "Pulse too high above", "beats/min", 40, 250, 0},
+    {53, "low_oxygen_percent", "Blood oxygen too low below", "%", 50, 100, 0},
 };
 enum SettingCode : uint8_t {
   kPeriodS = 1, kEmptyMm, kFullMm, kCapacityLitres, kOffset, kScale, kThreshold, kBuzzer, kNormalMa, kDryPercent, kMaxRunMin,
@@ -180,6 +200,7 @@ enum SettingCode : uint8_t {
   kFridgeHighC, kFridgeLowC, kFreezerHighC, kAlarmDelayMin, kDoorDelayMin,
   kRainUmPerTip, kWindMmPerTurn, kHeightM, kCo2HighPpm, kHoldMin, kEmptyContainerG, kFullContainerG, kRefillG, kExpectedHours, kHotC, kHighC, kLowC,
   kLeastCoolingC, kSensitivity, kLowMv, kLowKpa, kHighPpm, kWaterSeconds, kWaterBelowPercent, kStillMin,
+  kSwitchOn, kHighGasPercent, kHighCoPpm, kLowPulse, kHighPulse, kLowOxygenPercent,
 };
 
 struct ProductKind {
@@ -194,6 +215,7 @@ static const ProductKind kProducts[] = {
     {26, "Storm"}, {27, "Water can"}, {28, "Purifier"}, {29, "Water pressure"}, {30, "Well"}, {31, "Hot water"}, {32, "Flood"}, {33, "Fish tank"},
     {34, "Power cut"}, {35, "Inverter"}, {36, "Rooftop solar"}, {37, "AC"}, {38, "Washing"}, {39, "Bin"}, {40, "Pantry"}, {41, "Balcony"},
     {42, "Watering"}, {43, "Compost"}, {44, "Pet bowl"}, {45, "Pet finder"}, {46, "Range tester"}, {47, "Wall display"}, {48, "Buzzer"},
+    {49, "Gas leak"}, {50, "Smoke"}, {51, "CO"}, {52, "Fall"}, {53, "Pulse"}, {54, "Sleep"}, {55, "Smart plug"}, {56, "Switch"}, {57, "Camera"}, {58, "Stove"},
 };
 enum ProductCode : uint16_t {
   kUnknownProduct = 0, kTankProduct, kFlowProduct, kPumpProduct, kGasProduct, kLeakProduct, kFridgeProduct, kSoilProduct, kPowerProduct,
@@ -202,6 +224,7 @@ enum ProductCode : uint16_t {
   kPurifierProduct, kPressureProduct, kWellProduct, kHotWaterProduct, kFloodProduct, kFishTankProduct, kPowerCutProduct, kInverterProduct,
   kSolarProduct, kAcProduct, kWashingProduct, kBinProduct, kPantryProduct, kBalconyProduct, kWateringProduct, kCompostProduct, kPetBowlProduct,
   kPetFinderProduct, kRangeProduct, kDisplayProduct, kBuzzerProduct,
+  kGasLeakProduct, kSmokeProduct, kCoProduct, kFallProduct, kPulseProduct, kSleepProduct, kPlugProduct, kSwitchProduct, kCameraProduct, kStoveProduct,
 };
 
 inline const ValueKind* valueKind(uint8_t code) {

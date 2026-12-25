@@ -125,6 +125,19 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 71 | `latitude` | Latitude | ° | 0.00001 |
 | 72 | `longitude` | Longitude | ° | 0.00001 |
 | 73 | `signal_noise_db` | Signal above noise | dB | 1 |
+| 74 | `gas_lel_percent` | Gas, share of the explosive level | % | 0.1 |
+| 75 | `gas_leak` | Gas leak | yes or no, a yes is an alarm |  |
+| 76 | `smoke` | Smoke | yes or no, a yes is an alarm |  |
+| 77 | `co_ppm` | Carbon monoxide | ppm | 1 |
+| 78 | `co_alarm` | Carbon monoxide alarm | yes or no, a yes is an alarm |  |
+| 79 | `fallen` | Someone may have fallen | yes or no, a yes is an alarm |  |
+| 80 | `pulse_bpm` | Pulse | beats/min | 1 |
+| 81 | `oxygen_percent` | Blood oxygen | % | 0.1 |
+| 82 | `breathing_per_min` | Breathing | breaths/min | 0.1 |
+| 83 | `in_bed` | In bed | yes or no |  |
+| 84 | `switched_on` | Switched on | yes or no |  |
+| 85 | `sensor_fault` | Sensor needs checking | yes or no, a yes is an alarm |  |
+| 86 | `photos` | Photos | number | 1 |
 
 ## Setting codes
 
@@ -177,6 +190,12 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 45 | `water_seconds` | Water for | s | 1 to 3600 |
 | 46 | `water_below_percent` | Water when the soil is below | % | 0 to 100 |
 | 47 | `still_min` | Finished after standing still for | minutes | 1 to 60 |
+| 48 | `switch_on` | Switch on (1) or off (0) |  | 0 to 1 |
+| 49 | `high_gas_percent` | Gas alarm above, share of the explosive level | % | 1 to 50 |
+| 50 | `high_co_ppm` | Carbon monoxide alarm above | ppm | 10 to 400 |
+| 51 | `low_pulse` | Pulse too low below | beats/min | 20 to 200 |
+| 52 | `high_pulse` | Pulse too high above | beats/min | 40 to 250 |
+| 53 | `low_oxygen_percent` | Blood oxygen too low below | % | 50 to 100 |
 
 ## Product codes
 
@@ -232,6 +251,16 @@ They only give a new sensor its first name on the receiver.
 | 46 | Range tester |
 | 47 | Wall display |
 | 48 | Buzzer |
+| 49 | Gas leak |
+| 50 | Smoke |
+| 51 | CO |
+| 52 | Fall |
+| 53 | Pulse |
+| 54 | Sleep |
+| 55 | Smart plug |
+| 56 | Switch |
+| 57 | Camera |
+| 58 | Stove |
 
 ## Adding a code
 

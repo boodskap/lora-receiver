@@ -26,7 +26,8 @@ var VALUES = {
   56: ["refill", "", 0, true], 57: ["mould_risk", "", 0, true], 58: ["stuffy", "", 0, true], 59: ["arrived", "", 0, true],
   60: ["presence", "", 0, true], 61: ["vehicle", "", 0, true], 62: ["hot_water", "", 0, true], 63: ["watering", "", 0, true],
   64: ["water_given", "_ml", 0], 65: ["cooling", "_c", 1], 66: ["rain_24h", "_mm", 1], 67: ["rain_rate", "_mmh", 1], 68: ["pm1", "", 1],
-  69: ["pm10", "", 1], 70: ["energy_today", "_kwh", 3], 71: ["latitude", "", 5], 72: ["longitude", "", 5], 73: ["signal_noise", "_db", 0]
+  69: ["pm10", "", 1], 70: ["energy_today", "_kwh", 3], 71: ["latitude", "", 5], 72: ["longitude", "", 5], 73: ["signal_noise", "_db", 0],
+  74: ["gas", "_lel_percent", 1], 75: ["gas_leak", "", 0, true], 76: ["smoke", "", 0, true], 77: ["co", "_ppm", 0], 78: ["co_alarm", "", 0, true], 79: ["fallen", "", 0, true], 80: ["pulse", "_bpm", 0], 81: ["oxygen", "_percent", 1], 82: ["breathing", "_per_min", 1], 83: ["in_bed", "", 0, true], 84: ["switched_on", "", 0, true], 85: ["sensor_fault", "", 0, true], 86: ["photos", "", 0]
 };
 var SETTINGS = {
   period_s: [1, 60, 43200], empty_mm: [2, 31, 10000], full_mm: [3, 30, 9999], capacity_litres: [4, 1, 1000000],
@@ -40,7 +41,8 @@ var SETTINGS = {
   rain_um_per_tip: [28, 50, 2000], wind_mm_per_turn: [29, 100, 20000], height_m: [30, 0, 6000], co2_high_ppm: [31, 400, 5000], hold_min: [32, 1, 240],
   empty_container_g: [33, 0, 100000], full_container_g: [34, 100, 200000], refill_g: [35, 0, 100000], expected_hours: [36, 1, 72], hot_c: [37, 30, 80],
   high_c: [38, -40, 125], low_c: [39, -40, 125], least_cooling_c: [40, 1, 25], sensitivity: [41, 1, 10], low_mv: [42, 0, 100000],
-  low_kpa: [43, 0, 2000], high_ppm: [44, 0, 5000], water_seconds: [45, 1, 3600], water_below_percent: [46, 0, 100], still_min: [47, 1, 60]
+  low_kpa: [43, 0, 2000], high_ppm: [44, 0, 5000], water_seconds: [45, 1, 3600], water_below_percent: [46, 0, 100], still_min: [47, 1, 60],
+  switch_on: [48, 0, 1], high_gas_percent: [49, 1, 50], high_co_ppm: [50, 10, 400], low_pulse: [51, 20, 200], high_pulse: [52, 40, 250], low_oxygen_percent: [53, 50, 100]
 };
 
 // Reads a code and its value, 7 bits at a time, from b at position i. Returns null if it is cut off.
