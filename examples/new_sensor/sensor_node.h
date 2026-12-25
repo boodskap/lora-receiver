@@ -22,6 +22,20 @@ void prepareSensor();
 void measure(sensorlink::Report& report, float chipC);
 // PRODUCT and PRODUCT_SETTINGS are in config.h.
 
+// ---------- What it may give, if it needs to ----------
+
+// Asked every SLEEP_STEP_MS while the sensor sleeps. True ends the sleep, so that a leak or a
+// stopped pump is told at once. Keep it quick. It has to turn false again once it was reported.
+bool reportNow() __attribute__((weak));
+// Called after each round, with whether the report arrived.
+void reported(bool delivered) __attribute__((weak));
+// Called just before the sensor starts again, to save counts that are only in memory.
+void beforeRestart() __attribute__((weak));
+
+#ifndef SLEEP_STEP_MS
+#define SLEEP_STEP_MS 2000  // define it in config.h to look more often, at the cost of battery
+#endif
+
 // ---------- Pins ----------
 
 // Wio-SX1262 for XIAO (the version with pin headers)
@@ -137,6 +151,7 @@ int32_t setting(uint8_t code) { return settings.product.get(code, 0); }
 #define LOG(...) do { if (Serial) Serial.printf(__VA_ARGS__); } while (0)
 
 [[noreturn]] void restart() {
+  if (beforeRestart) beforeRestart();
   Serial.flush();
   delay(50);
   NVIC_SystemReset();
@@ -433,14 +448,41 @@ void setUpOverUsb() {
   restart();
 }
 
-// Sleeps, but wakes up when somebody opens the serial port.
-void sleepFor(uint32_t ms) {
+// Early reports over LoRaWAN may pass its hourly limit, but only a few: one an hour, and at most
+// six saved up.
+constexpr uint8_t MOST_EARLY_UPLINKS = 6;
+uint8_t earlyUplinks = MOST_EARLY_UPLINKS;
+uint32_t earlyUplinkAt = 0;
+
+// Whether an early report may go out now, sleptMs after the last round.
+bool mayReportEarly(uint32_t sleptMs) {
+  // If nobody hears it, try less and less often, and in the end only at the usual times.
+  if (failuresInARow >= 10 || sleptMs < (failuresInARow < 3 ? 5000UL : 60000UL)) return false;
+  if (settings.link != kLorawan) return true;
+  if (!lorawan.isActivated()) return false;
+  if (lorawan.timeUntilUplink() == 0) return true;
+  while (earlyUplinks < MOST_EARLY_UPLINKS && millis() - earlyUplinkAt >= 3600000UL) {
+    earlyUplinks++;
+    earlyUplinkAt += 3600000UL;
+  }
+  if (earlyUplinks == 0 || sleptMs < 60000UL) return false;
+  if (earlyUplinks == MOST_EARLY_UPLINKS) earlyUplinkAt = millis();
+  earlyUplinks--;
+  lorawan.setDutyCycle(false);  // runNode() puts it back
+  return true;
+}
+
+// Sleeps, but wakes up when somebody opens the serial port, or when the product has something to
+// tell. Returns true for that last one.
+bool sleepFor(uint32_t ms) {
   const uint32_t start = millis();
   while (millis() - start < ms) {
     if (Serial) setUpOverUsb();
+    if (reportNow && reportNow() && mayReportEarly(millis() - start)) return true;
     const uint32_t left = ms - (millis() - start);
-    delay(left < 2000 ? left : 2000);
+    delay(left < SLEEP_STEP_MS ? left : SLEEP_STEP_MS);
   }
+  return false;
 }
 
 // ---------- The sensor's life ----------
@@ -486,9 +528,10 @@ uint32_t nextSequence() {
 void runNode() {
   if (Serial) setUpOverUsb();
   const uint16_t batteryMv = readBatteryMv();
-  if (batteryMv < BATTERY_STOP_MV) {
+  static bool early = false;  // the product asked for this round
+  if (batteryMv < BATTERY_STOP_MV && !early) {
     if (radioReady) radio.sleep();
-    sleepFor(BATTERY_SAVE_PERIOD_S * 1000UL);
+    early = sleepFor(BATTERY_SAVE_PERIOD_S * 1000UL);
     return;
   }
   if (!radioReady) radioReady = startRadio();
@@ -520,6 +563,8 @@ void runNode() {
     if (settings.onTrial && failuresInARow >= 6) switchLink(viaLorawan ? kHomeReceiver : kLorawan, false);
   }
 
+  if (reported) reported(delivered);
+
   if (radioReady) radio.sleep();
   uint32_t periodS = setting(sensorlink::kPeriodS);
   // Save the battery when it is low, and when the gateway has not let the sensor in for a while.
@@ -529,8 +574,9 @@ void runNode() {
   if (reportSoon) waitMs = 10000;
   reportSoon = false;
   if (viaLorawan) {
+    lorawan.setDutyCycle(true, LORAWAN_AIRTIME_MS_PER_HOUR);
     const uint32_t allowedMs = lorawan.timeUntilUplink();
     if (allowedMs > waitMs) waitMs = allowedMs;
   }
-  sleepFor(waitMs);
+  early = sleepFor(waitMs);
 }

@@ -55,6 +55,14 @@ struct Sensor {
   const sensorlink::Item* mainValue() const { return heard ? latest.values.find(saved.mainCode) : nullptr; }
   bool isLow() const { return saved.warnBelow && mainValue() && asNumber(*mainValue()) < saved.lowLimit; }
   bool isHigh() const { return saved.warnAbove && mainValue() && asNumber(*mainValue()) > saved.highLimit; }
+  // A value that means trouble, such as a leak, whether it is the main one or not
+  const sensorlink::Item* alarm() const {
+    for (size_t i = 0; heard && i < latest.values.count; i++) {
+      const sensorlink::ValueKind* k = sensorlink::valueKind(latest.values.list[i].code);
+      if (k && k->alarm && latest.values.list[i].value) return &latest.values.list[i];
+    }
+    return nullptr;
+  }
   bool isStale() const {
     // Until the sensor has told its settings, and while it saves its battery: an hour.
     uint32_t period = settings.get(sensorlink::kPeriodS, 3600);

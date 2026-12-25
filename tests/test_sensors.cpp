@@ -33,6 +33,11 @@ int main() {
   s.saved.warnBelow = true; s.saved.lowLimit = 20;
   hear(s, {{kLevel, 199}});
   CHECK(s.isLow() && !s.isHigh());
+  CHECK(!s.alarm());
+  hear(s, {{kLevel, 500}, {kLeak, 0}});
+  CHECK(!s.alarm());
+  hear(s, {{kLevel, 500}, {kRunning, 1}, {kLeak, 1}});  // trouble, although it is not the main value
+  CHECK(s.alarm() && s.alarm()->code == kLeak && !s.isLow());
   for (int i = 0; i < 200; i++) hear(s, {{kLevel, i}});
   CHECK(s.historyCount == HISTORY);
 

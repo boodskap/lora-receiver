@@ -128,9 +128,11 @@ void drawSensor(const Sensor& s) {
   if (second) display.drawUTF8(left, 48, valueText(*second, true).c_str());
   else if (kind) display.drawUTF8(left, 48, kind->label);
 
+  const sensorlink::Item* alarm = s.alarm();
   String state;
   if (!s.heard) state = "Waiting...";
   else if (s.isStale()) state = "NO SIGNAL";
+  else if (alarm) state = sensorlink::valueKind(alarm->code)->label;
   else if (!main) state = "No reading";
   else if (s.isLow()) state = "LOW";
   else if (s.isHigh()) state = "HIGH";
@@ -244,7 +246,8 @@ String sensorJson(size_t place) {
     body += "{\"code\":" + String(v.code) + ",\"name\":" + jsonText(valueName(r, i)) + ",\"label\":" + jsonText(k ? String(k->label) : String("Value ") + v.code);
     body += ",\"unit\":" + jsonText(k ? k->unit : "") + ",\"value\":" + valueJson(v) + "}";
   }
-  body += "],\"settings\":[";
+  const sensorlink::Item* alarm = s.alarm();
+  body += "],\"alarm\":" + (alarm ? jsonText(sensorlink::valueKind(alarm->code)->label) : String("null")) + ",\"settings\":[";
   for (size_t i = 0; i < s.settings.count; i++) {
     const sensorlink::Item& item = s.settings.list[i];
     const sensorlink::SettingKind* k = sensorlink::settingKind(item.code);

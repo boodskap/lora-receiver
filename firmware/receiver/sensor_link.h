@@ -28,38 +28,53 @@ struct ValueKind {
   const char* unit;
   uint8_t decimals;      // the value travels as a whole number: 21.53 with 2 decimals is 2153
   bool yesNo;
+  bool alarm;            // a yes means trouble: the receiver warns without any limit being set
 };
 
 static const ValueKind kValueKinds[] = {
-    {1, "distance", "_mm", "Distance", "mm", 0, false},
-    {2, "level", "_percent", "Level", "%", 1, false},
-    {3, "volume", "_litres", "Volume", "litres", 0, false},
-    {4, "temperature", "_c", "Temperature", "°C", 1, false},
-    {5, "humidity", "_percent", "Humidity", "%", 1, false},
-    {6, "air_pressure", "_hpa", "Air pressure", "hPa", 1, false},
-    {7, "weight", "_kg", "Weight", "kg", 3, false},
-    {8, "voltage", "_mv", "Voltage", "mV", 0, false},
-    {9, "current", "_ma", "Current", "mA", 0, false},
-    {10, "power", "_w", "Power", "W", 1, false},
-    {11, "energy", "_kwh", "Energy", "kWh", 3, false},
-    {12, "flow", "_lpm", "Flow", "litres/min", 2, false},
-    {13, "count", "", "Count", "", 0, false},
-    {14, "open", "", "Open", "", 0, true},
-    {15, "leak", "", "Leak", "", 0, true},
-    {16, "motion", "", "Motion", "", 0, true},
-    {17, "running", "", "Running", "", 0, true},
-    {18, "light", "_lux", "Light", "lux", 0, false},
-    {19, "co2", "_ppm", "CO2", "ppm", 0, false},
-    {20, "pm2_5", "", "PM2.5", "ug/m3", 1, false},
-    {21, "soil_moisture", "_percent", "Soil moisture", "%", 1, false},
-    {22, "ph", "", "pH", "", 2, false},
-    {23, "dissolved_solids", "_ppm", "Dissolved solids", "ppm", 0, false},
-    {24, "rain", "_mm", "Rain", "mm", 1, false},
-    {25, "liquid_pressure", "_kpa", "Liquid pressure", "kPa", 1, false},
+    {1, "distance", "_mm", "Distance", "mm", 0, false, false},
+    {2, "level", "_percent", "Level", "%", 1, false, false},
+    {3, "volume", "_litres", "Volume", "litres", 0, false, false},
+    {4, "temperature", "_c", "Temperature", "°C", 1, false, false},
+    {5, "humidity", "_percent", "Humidity", "%", 1, false, false},
+    {6, "air_pressure", "_hpa", "Air pressure", "hPa", 1, false, false},
+    {7, "weight", "_kg", "Weight", "kg", 3, false, false},
+    {8, "voltage", "_mv", "Voltage", "mV", 0, false, false},
+    {9, "current", "_ma", "Current", "mA", 0, false, false},
+    {10, "power", "_w", "Power", "W", 1, false, false},
+    {11, "energy", "_kwh", "Energy", "kWh", 3, false, false},
+    {12, "flow", "_lpm", "Flow", "litres/min", 2, false, false},
+    {13, "count", "", "Count", "", 0, false, false},
+    {14, "open", "", "Open", "", 0, true, false},
+    {15, "leak", "", "Leak", "", 0, true, true},
+    {16, "motion", "", "Motion", "", 0, true, false},
+    {17, "running", "", "Running", "", 0, true, false},
+    {18, "light", "_lux", "Light", "lux", 0, false, false},
+    {19, "co2", "_ppm", "CO2", "ppm", 0, false, false},
+    {20, "pm2_5", "", "PM2.5", "ug/m3", 1, false, false},
+    {21, "soil_moisture", "_percent", "Soil moisture", "%", 1, false, false},
+    {22, "ph", "", "pH", "", 2, false, false},
+    {23, "dissolved_solids", "_ppm", "Dissolved solids", "ppm", 0, false, false},
+    {24, "rain", "_mm", "Rain", "mm", 1, false, false},
+    {25, "liquid_pressure", "_kpa", "Liquid pressure", "kPa", 1, false, false},
+    {26, "running_dry", "", "Running dry", "", 0, true, true},
+    {27, "left_on", "", "Left on", "", 0, true, true},
+    {28, "run_time", "_min", "Run time", "minutes", 0, false, false},
+    {29, "needs_water", "", "Needs water", "", 0, true, true},
+    {30, "used_24h", "_litres", "Used in 24 hours", "litres", 0, false, false},
+    {31, "total", "_litres", "Meter total", "litres", 0, false, false},
+    {32, "days_left", "", "Days left", "days", 0, false, false},
+    {33, "gas_left", "_kg", "Gas left", "kg", 3, false, false},
+    {34, "freezer_temperature", "_c", "Freezer", "°C", 1, false, false},
+    {35, "warmest", "_c", "Warmest", "°C", 1, false, false},
+    {36, "warm", "_min", "Too warm for", "minutes", 0, false, false},
+    {37, "alarm", "", "Alarm", "", 0, true, true},
 };
 enum ValueCode : uint8_t {
   kDistance = 1, kLevel, kVolume, kTemperature, kHumidity, kAirPressure, kWeight, kVoltage, kCurrent, kPower, kEnergy, kFlow, kCount,
   kOpen, kLeak, kMotion, kRunning, kLight, kCo2, kPm25, kSoilMoisture, kPh, kDissolvedSolids, kRain, kLiquidPressure,
+  kRunningDry, kLeftOn, kRunTime, kNeedsWater, kUsed24h, kTotalLitres, kDaysLeft, kGasLeft,
+  kFreezerTemperature, kWarmest, kWarmMinutes, kAlarm,
 };
 
 struct SettingKind {
@@ -79,16 +94,42 @@ static const SettingKind kSettingKinds[] = {
     {5, "offset", "Added to the reading", "", -1000000, 1000000, 0},
     {6, "scale_per_mille", "Reading multiplied by", "/1000", 1, 1000000, 0},
     {7, "threshold", "Threshold", "", -1000000, 1000000, 0},
+    {8, "buzzer", "Beep on alarm (0 or 1)", "", 0, 1, 0},
+    {9, "normal_ma", "Current when pumping normally", "mA", 0, 100000, 9},
+    {10, "dry_percent", "Dry when below this share of normal", "%", 10, 95, 0},
+    {11, "max_run_min", "Longest normal run", "minutes", 1, 1440, 0},
+    {12, "dry_mv", "Probe voltage in dry soil", "mV", 0, 3300, 8},
+    {13, "wet_mv", "Probe voltage in wet soil", "mV", 0, 3300, 8},
+    {14, "quiet_minutes", "Quiet time expected each day", "minutes", 20, 720, 0},
+    {15, "run_litres", "Warn when one use passes", "litres", 10, 100000, 0},
+    {16, "empty_weight_g", "Empty weight, stamped on the cylinder", "g", 1000, 60000, 0},
+    {17, "full_gas_g", "Gas in a full one", "g", 500, 50000, 0},
+    {18, "pulses_per_kwh", "Meter flashes per kWh", "", 0, 100000, 0},
+    {19, "mains_volts", "Mains voltage", "V", 100, 480, 0},
+    {20, "clamp_1_percent", "Clamp 1 power factor", "%", 1, 200, 0},
+    {21, "clamp_2_percent", "Clamp 2 power factor", "%", 1, 200, 0},
+    {22, "clamp_3_percent", "Clamp 3 power factor", "%", 1, 200, 0},
+    {23, "fridge_high_c", "Fridge too warm above", "°C", -30, 30, 0},
+    {24, "fridge_low_c", "Fridge too cold below", "°C", -30, 30, 0},
+    {25, "freezer_high_c", "Freezer too warm above", "°C", -40, 10, 0},
+    {26, "alarm_delay_min", "Warn after", "minutes", 1, 720, 0},
+    {27, "door_delay_min", "Warn when the door is open for", "minutes", 0, 120, 0},
 };
-enum SettingCode : uint8_t { kPeriodS = 1, kEmptyMm, kFullMm, kCapacityLitres, kOffset, kScale, kThreshold };
+enum SettingCode : uint8_t {
+  kPeriodS = 1, kEmptyMm, kFullMm, kCapacityLitres, kOffset, kScale, kThreshold, kBuzzer, kNormalMa, kDryPercent, kMaxRunMin,
+  kDryMv, kWetMv, kQuietMinutes, kRunLitres, kEmptyWeightG, kFullGasG, kPulsesPerKwh, kMainsVolts, kClamp1Percent, kClamp2Percent, kClamp3Percent,
+  kFridgeHighC, kFridgeLowC, kFreezerHighC, kAlarmDelayMin, kDoorDelayMin,
+};
 
 struct ProductKind {
   uint16_t code;
   const char* name;
 };
 // Only for a friendly first name. An unknown product is called "Sensor".
-static const ProductKind kProducts[] = {{1, "Tank"}};
-enum ProductCode : uint16_t { kUnknownProduct = 0, kTankProduct = 1 };
+static const ProductKind kProducts[] = {{1, "Tank"}, {2, "Flow"}, {3, "Pump"}, {4, "LPG scale"}, {5, "Leak"}, {6, "Fridge"}, {7, "Soil"}, {8, "Power"}};
+enum ProductCode : uint16_t {
+  kUnknownProduct = 0, kTankProduct, kFlowProduct, kPumpProduct, kGasProduct, kLeakProduct, kFridgeProduct, kSoilProduct, kPowerProduct,
+};
 
 inline const ValueKind* valueKind(uint8_t code) {
   for (const ValueKind& k : kValueKinds) if (k.code == code) return &k;

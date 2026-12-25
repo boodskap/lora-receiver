@@ -103,6 +103,8 @@ void measure(sensorlink::Report& report, float chipC) {
 }
 ```
 
+A product that must tell something at once, such as a leak, can add `reportNow()`, which is asked every two seconds while the sensor sleeps.
+
 You get the rest from [`sensor_node.h`](examples/new_sensor/sensor_node.h): deep sleep, battery protection, transmit power, settings by radio and over USB, and LoRaWAN with [one payload formatter](protocol/payload_formatter.js) for all products.
 
 A sensor on another board only has to speak the same [radio protocol](protocol/PROTOCOL.md). It is one header file without any dependencies.

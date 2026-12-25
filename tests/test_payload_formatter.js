@@ -11,7 +11,7 @@ const { decodeUplink, encodeDownlink, decodeDownlink, VALUES, SETTINGS, readItem
 // The tables say the same as sensor_link.h
 const header = read("sensor_link.h");
 const table = (name) => header.match(new RegExp(name + "\\[\\] = \\{([\\s\\S]*?)\\n\\};"))[1];
-const values = [...table("kValueKinds").matchAll(/\{(\d+), "([^"]*)", "([^"]*)", "[^"]*", "[^"]*", (\d+), (true|false)\}/g)];
+const values = [...table("kValueKinds").matchAll(/\{(\d+), "([^"]*)", "([^"]*)", "[^"]*", "[^"]*", (\d+), (true|false), (?:true|false)\}/g)];
 assert.strictEqual(values.length, Object.keys(VALUES).length);
 for (const [, code, name, suffix, decimals, yesNo] of values) {
   assert.deepStrictEqual([...VALUES[code].slice(0, 3), !!VALUES[code][3]], [name, suffix, +decimals, yesNo === "true"]);

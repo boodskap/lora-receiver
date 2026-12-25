@@ -15,11 +15,20 @@ var VALUES = {
   9: ["current", "_ma", 0], 10: ["power", "_w", 1], 11: ["energy", "_kwh", 3], 12: ["flow", "_lpm", 2], 13: ["count", "", 0],
   14: ["open", "", 0, true], 15: ["leak", "", 0, true], 16: ["motion", "", 0, true], 17: ["running", "", 0, true],
   18: ["light", "_lux", 0], 19: ["co2", "_ppm", 0], 20: ["pm2_5", "", 1], 21: ["soil_moisture", "_percent", 1], 22: ["ph", "", 2],
-  23: ["dissolved_solids", "_ppm", 0], 24: ["rain", "_mm", 1], 25: ["liquid_pressure", "_kpa", 1]
+  23: ["dissolved_solids", "_ppm", 0], 24: ["rain", "_mm", 1], 25: ["liquid_pressure", "_kpa", 1],
+  26: ["running_dry", "", 0, true], 27: ["left_on", "", 0, true], 28: ["run_time", "_min", 0], 29: ["needs_water", "", 0, true],
+  30: ["used_24h", "_litres", 0], 31: ["total", "_litres", 0], 32: ["days_left", "", 0], 33: ["gas_left", "_kg", 3],
+  34: ["freezer_temperature", "_c", 1], 35: ["warmest", "_c", 1], 36: ["warm", "_min", 0], 37: ["alarm", "", 0, true]
 };
 var SETTINGS = {
   period_s: [1, 60, 43200], empty_mm: [2, 31, 10000], full_mm: [3, 30, 9999], capacity_litres: [4, 1, 1000000],
-  offset: [5, -1000000, 1000000], scale_per_mille: [6, 1, 1000000], threshold: [7, -1000000, 1000000]
+  offset: [5, -1000000, 1000000], scale_per_mille: [6, 1, 1000000], threshold: [7, -1000000, 1000000],
+  buzzer: [8, 0, 1], normal_ma: [9, 0, 100000], dry_percent: [10, 10, 95], max_run_min: [11, 1, 1440], dry_mv: [12, 0, 3300],
+  wet_mv: [13, 0, 3300], quiet_minutes: [14, 20, 720], run_litres: [15, 10, 100000], empty_weight_g: [16, 1000, 60000],
+  full_gas_g: [17, 500, 50000], pulses_per_kwh: [18, 0, 100000], mains_volts: [19, 100, 480], clamp_1_percent: [20, 1, 200],
+  clamp_2_percent: [21, 1, 200], clamp_3_percent: [22, 1, 200],
+  fridge_high_c: [23, -30, 30], fridge_low_c: [24, -30, 30], freezer_high_c: [25, -40, 10], alarm_delay_min: [26, 1, 720],
+  door_delay_min: [27, 0, 120]
 };
 
 // Reads a code and its value, 7 bits at a time, from b at position i. Returns null if it is cut off.

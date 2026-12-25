@@ -48,7 +48,7 @@ A sensor sends all its settings with its first report after a restart, after a c
 
 ## Readings
 
-A reading that could not be taken is left out. If a sensor sends the same code twice, the second one is called, for example, `temperature_2_c`. An old receiver shows a code it does not know as `value_<code>` and passes it on.
+A reading that could not be taken is left out. If a sensor sends the same code twice, the second one is called, for example, `temperature_2_c`. An old receiver shows a code it does not know as `value_<code>` and passes it on. Some yes-or-no readings are alarms: the receiver warns when they say yes, without any limit being set.
 
 | Code | Name | Label | Unit | Steps of |
 |---|---|---|---|---|
@@ -66,7 +66,7 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 12 | `flow_lpm` | Flow | litres/min | 0.01 |
 | 13 | `count` | Count | number | 1 |
 | 14 | `open` | Open | yes or no |  |
-| 15 | `leak` | Leak | yes or no |  |
+| 15 | `leak` | Leak | yes or no, a yes is an alarm |  |
 | 16 | `motion` | Motion | yes or no |  |
 | 17 | `running` | Running | yes or no |  |
 | 18 | `light_lux` | Light | lux | 1 |
@@ -77,6 +77,18 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 23 | `dissolved_solids_ppm` | Dissolved solids | ppm | 1 |
 | 24 | `rain_mm` | Rain | mm | 0.1 |
 | 25 | `liquid_pressure_kpa` | Liquid pressure | kPa | 0.1 |
+| 26 | `running_dry` | Running dry | yes or no, a yes is an alarm |  |
+| 27 | `left_on` | Left on | yes or no, a yes is an alarm |  |
+| 28 | `run_time_min` | Run time | minutes | 1 |
+| 29 | `needs_water` | Needs water | yes or no, a yes is an alarm |  |
+| 30 | `used_24h_litres` | Used in 24 hours | litres | 1 |
+| 31 | `total_litres` | Meter total | litres | 1 |
+| 32 | `days_left` | Days left | days | 1 |
+| 33 | `gas_left_kg` | Gas left | kg | 0.001 |
+| 34 | `freezer_temperature_c` | Freezer | °C | 0.1 |
+| 35 | `warmest_c` | Warmest | °C | 0.1 |
+| 36 | `warm_min` | Too warm for | minutes | 1 |
+| 37 | `alarm` | Alarm | yes or no, a yes is an alarm |  |
 
 ## Setting codes
 
@@ -89,6 +101,41 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 5 | `offset` | Added to the reading |  | -1000000 to 1000000 |
 | 6 | `scale_per_mille` | Reading multiplied by | /1000 | 1 to 1000000 |
 | 7 | `threshold` | Threshold |  | -1000000 to 1000000 |
+| 8 | `buzzer` | Beep on alarm (0 or 1) |  | 0 to 1 |
+| 9 | `normal_ma` | Current when pumping normally | mA | 0 to 100000 |
+| 10 | `dry_percent` | Dry when below this share of normal | % | 10 to 95 |
+| 11 | `max_run_min` | Longest normal run | minutes | 1 to 1440 |
+| 12 | `dry_mv` | Probe voltage in dry soil | mV | 0 to 3300 |
+| 13 | `wet_mv` | Probe voltage in wet soil | mV | 0 to 3300 |
+| 14 | `quiet_minutes` | Quiet time expected each day | minutes | 20 to 720 |
+| 15 | `run_litres` | Warn when one use passes | litres | 10 to 100000 |
+| 16 | `empty_weight_g` | Empty weight, stamped on the cylinder | g | 1000 to 60000 |
+| 17 | `full_gas_g` | Gas in a full one | g | 500 to 50000 |
+| 18 | `pulses_per_kwh` | Meter flashes per kWh |  | 0 to 100000 |
+| 19 | `mains_volts` | Mains voltage | V | 100 to 480 |
+| 20 | `clamp_1_percent` | Clamp 1 power factor | % | 1 to 200 |
+| 21 | `clamp_2_percent` | Clamp 2 power factor | % | 1 to 200 |
+| 22 | `clamp_3_percent` | Clamp 3 power factor | % | 1 to 200 |
+| 23 | `fridge_high_c` | Fridge too warm above | °C | -30 to 30 |
+| 24 | `fridge_low_c` | Fridge too cold below | °C | -30 to 30 |
+| 25 | `freezer_high_c` | Freezer too warm above | °C | -40 to 10 |
+| 26 | `alarm_delay_min` | Warn after | minutes | 1 to 720 |
+| 27 | `door_delay_min` | Warn when the door is open for | minutes | 0 to 120 |
+
+## Product codes
+
+They only give a new sensor its first name on the receiver.
+
+| Code | Name |
+|---|---|
+| 1 | Tank |
+| 2 | Flow |
+| 3 | Pump |
+| 4 | LPG scale |
+| 5 | Leak |
+| 6 | Fridge |
+| 7 | Soil |
+| 8 | Power |
 
 ## Adding a code
 
