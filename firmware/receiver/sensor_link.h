@@ -69,12 +69,51 @@ static const ValueKind kValueKinds[] = {
     {35, "warmest", "_c", "Warmest", "°C", 1, false, false},
     {36, "warm", "_min", "Too warm for", "minutes", 0, false, false},
     {37, "alarm", "", "Alarm", "", 0, true, true},
+    {38, "uv_index", "", "UV index", "", 1, false, false},
+    {39, "wind_speed", "_kmh", "Wind", "km/h", 1, false, false},
+    {40, "wind_gust", "_kmh", "Strongest gust", "km/h", 1, false, false},
+    {41, "wind_direction", "_degrees", "Wind from", "°", 0, false, false},
+    {42, "noise", "_db", "Noise", "dB", 1, false, false},
+    {43, "noise_peak", "_db", "Loudest", "dB", 1, false, false},
+    {44, "lightning_distance", "_km", "Lightning distance", "km", 0, false, false},
+    {45, "mains_on", "", "Mains power", "", 0, true, false},
+    {46, "power_cut", "", "Power cut", "", 0, true, true},
+    {47, "outage", "_min", "Last power cut", "minutes", 0, false, false},
+    {48, "called", "", "Someone is calling", "", 0, true, true},
+    {49, "full", "", "Full", "", 0, true, true},
+    {50, "finished", "", "Finished", "", 0, true, true},
+    {51, "missed", "", "Not opened in time", "", 0, true, true},
+    {52, "disturbed", "", "Moved or knocked", "", 0, true, true},
+    {53, "left_open", "", "Left open", "", 0, true, true},
+    {54, "water_high", "", "Water is rising", "", 0, true, true},
+    {55, "water_low", "", "Water is low", "", 0, true, true},
+    {56, "refill", "", "Time to refill", "", 0, true, true},
+    {57, "mould_risk", "", "Damp, mould may grow", "", 0, true, true},
+    {58, "stuffy", "", "Open a window", "", 0, true, true},
+    {59, "arrived", "", "Something arrived", "", 0, true, true},
+    {60, "presence", "", "Someone is there", "", 0, true, false},
+    {61, "vehicle", "", "Vehicle is there", "", 0, true, false},
+    {62, "hot_water", "", "Hot water is ready", "", 0, true, false},
+    {63, "watering", "", "Watering", "", 0, true, false},
+    {64, "water_given", "_ml", "Water given", "ml", 0, false, false},
+    {65, "cooling", "_c", "Air cooled by", "°C", 1, false, false},
+    {66, "rain_24h", "_mm", "Rain in 24 hours", "mm", 1, false, false},
+    {67, "rain_rate", "_mmh", "Rain rate", "mm/h", 1, false, false},
+    {68, "pm1", "", "PM1", "ug/m3", 1, false, false},
+    {69, "pm10", "", "PM10", "ug/m3", 1, false, false},
+    {70, "energy_today", "_kwh", "Made today", "kWh", 3, false, false},
+    {71, "latitude", "", "Latitude", "°", 5, false, false},
+    {72, "longitude", "", "Longitude", "°", 5, false, false},
+    {73, "signal_noise", "_db", "Signal above noise", "dB", 0, false, false},
 };
 enum ValueCode : uint8_t {
   kDistance = 1, kLevel, kVolume, kTemperature, kHumidity, kAirPressure, kWeight, kVoltage, kCurrent, kPower, kEnergy, kFlow, kCount,
   kOpen, kLeak, kMotion, kRunning, kLight, kCo2, kPm25, kSoilMoisture, kPh, kDissolvedSolids, kRain, kLiquidPressure,
   kRunningDry, kLeftOn, kRunTime, kNeedsWater, kUsed24h, kTotalLitres, kDaysLeft, kGasLeft,
   kFreezerTemperature, kWarmest, kWarmMinutes, kAlarm,
+  kUvIndex, kWindSpeed, kWindGust, kWindDirection, kNoise, kNoisePeak, kLightningDistance, kMainsOn, kPowerCut, kOutageMinutes, kCalled, kFull,
+  kFinished, kMissed, kDisturbed, kLeftOpen, kWaterHigh, kWaterLow, kRefill, kMouldRisk, kStuffy, kArrived, kPresence, kVehicle, kHotWater, kWatering,
+  kWaterGivenMl, kCooling, kRain24h, kRainRate, kPm1, kPm10, kEnergyToday, kLatitude, kLongitude, kSignalNoise,
 };
 
 struct SettingKind {
@@ -114,11 +153,33 @@ static const SettingKind kSettingKinds[] = {
     {25, "freezer_high_c", "Freezer too warm above", "°C", -40, 10, 0},
     {26, "alarm_delay_min", "Warn after", "minutes", 1, 720, 0},
     {27, "door_delay_min", "Warn when the door is open for", "minutes", 0, 120, 0},
+    {28, "rain_um_per_tip", "Rain for one tip", "um", 50, 2000, 0},
+    {29, "wind_mm_per_turn", "Wind that passes in one turn", "mm", 100, 20000, 0},
+    {30, "height_m", "Height above the sea", "m", 0, 6000, 0},
+    {31, "co2_high_ppm", "Open a window above", "ppm", 400, 5000, 0},
+    {32, "hold_min", "Stays yes after the last movement", "minutes", 1, 240, 0},
+    {33, "empty_container_g", "Weight of the empty container", "g", 0, 100000, 0},
+    {34, "full_container_g", "Weight of a full one", "g", 100, 200000, 0},
+    {35, "refill_g", "Refill when less than this is left", "g", 0, 100000, 0},
+    {36, "expected_hours", "Warn when not opened for", "hours", 1, 72, 0},
+    {37, "hot_c", "Water is hot above", "°C", 30, 80, 0},
+    {38, "high_c", "Too warm above", "°C", -40, 125, 0},
+    {39, "low_c", "Too cold below", "°C", -40, 125, 0},
+    {40, "least_cooling_c", "Least cooling to expect", "°C", 1, 25, 0},
+    {41, "sensitivity", "Sensitivity, 10 is the highest", "", 1, 10, 0},
+    {42, "low_mv", "Too low below", "mV", 0, 100000, 0},
+    {43, "low_kpa", "Too low below", "kPa", 0, 2000, 0},
+    {44, "high_ppm", "Too high above", "ppm", 0, 5000, 0},
+    {45, "water_seconds", "Water for", "s", 1, 3600, 0},
+    {46, "water_below_percent", "Water when the soil is below", "%", 0, 100, 0},
+    {47, "still_min", "Finished after standing still for", "minutes", 1, 60, 0},
 };
 enum SettingCode : uint8_t {
   kPeriodS = 1, kEmptyMm, kFullMm, kCapacityLitres, kOffset, kScale, kThreshold, kBuzzer, kNormalMa, kDryPercent, kMaxRunMin,
   kDryMv, kWetMv, kQuietMinutes, kRunLitres, kEmptyWeightG, kFullGasG, kPulsesPerKwh, kMainsVolts, kClamp1Percent, kClamp2Percent, kClamp3Percent,
   kFridgeHighC, kFridgeLowC, kFreezerHighC, kAlarmDelayMin, kDoorDelayMin,
+  kRainUmPerTip, kWindMmPerTurn, kHeightM, kCo2HighPpm, kHoldMin, kEmptyContainerG, kFullContainerG, kRefillG, kExpectedHours, kHotC, kHighC, kLowC,
+  kLeastCoolingC, kSensitivity, kLowMv, kLowKpa, kHighPpm, kWaterSeconds, kWaterBelowPercent, kStillMin,
 };
 
 struct ProductKind {
@@ -126,9 +187,21 @@ struct ProductKind {
   const char* name;
 };
 // Only for a friendly first name. An unknown product is called "Sensor".
-static const ProductKind kProducts[] = {{1, "Tank"}, {2, "Flow"}, {3, "Pump"}, {4, "LPG scale"}, {5, "Leak"}, {6, "Fridge"}, {7, "Soil"}, {8, "Power"}};
+static const ProductKind kProducts[] = {
+    {1, "Tank"}, {2, "Flow"}, {3, "Pump"}, {4, "LPG scale"}, {5, "Leak"}, {6, "Fridge"}, {7, "Soil"}, {8, "Power"},
+    {9, "Door"}, {10, "Letterbox"}, {11, "Gate"}, {12, "Motion"}, {13, "Room"}, {14, "Car"}, {15, "Call button"}, {16, "Medicine box"}, {17, "Locker"},
+    {18, "Room climate"}, {19, "Fresh air"}, {20, "Dust"}, {21, "Noise"}, {22, "Rain gauge"}, {23, "Wind"}, {24, "Weather"}, {25, "Sun"},
+    {26, "Storm"}, {27, "Water can"}, {28, "Purifier"}, {29, "Water pressure"}, {30, "Well"}, {31, "Hot water"}, {32, "Flood"}, {33, "Fish tank"},
+    {34, "Power cut"}, {35, "Inverter"}, {36, "Rooftop solar"}, {37, "AC"}, {38, "Washing"}, {39, "Bin"}, {40, "Pantry"}, {41, "Balcony"},
+    {42, "Watering"}, {43, "Compost"}, {44, "Pet bowl"}, {45, "Pet finder"}, {46, "Range tester"}, {47, "Wall display"}, {48, "Buzzer"},
+};
 enum ProductCode : uint16_t {
   kUnknownProduct = 0, kTankProduct, kFlowProduct, kPumpProduct, kGasProduct, kLeakProduct, kFridgeProduct, kSoilProduct, kPowerProduct,
+  kDoorProduct, kLetterboxProduct, kGateProduct, kMotionProduct, kPresenceProduct, kVehicleProduct, kCallProduct, kMedicineProduct, kShakeProduct,
+  kClimateProduct, kCo2Product, kDustProduct, kNoiseProduct, kRainProduct, kWindProduct, kWeatherProduct, kSunProduct, kStormProduct, kWaterCanProduct,
+  kPurifierProduct, kPressureProduct, kWellProduct, kHotWaterProduct, kFloodProduct, kFishTankProduct, kPowerCutProduct, kInverterProduct,
+  kSolarProduct, kAcProduct, kWashingProduct, kBinProduct, kPantryProduct, kBalconyProduct, kWateringProduct, kCompostProduct, kPetBowlProduct,
+  kPetFinderProduct, kRangeProduct, kDisplayProduct, kBuzzerProduct,
 };
 
 inline const ValueKind* valueKind(uint8_t code) {

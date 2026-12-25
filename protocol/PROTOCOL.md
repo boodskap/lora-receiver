@@ -89,6 +89,42 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 35 | `warmest_c` | Warmest | °C | 0.1 |
 | 36 | `warm_min` | Too warm for | minutes | 1 |
 | 37 | `alarm` | Alarm | yes or no, a yes is an alarm |  |
+| 38 | `uv_index` | UV index | number | 0.1 |
+| 39 | `wind_speed_kmh` | Wind | km/h | 0.1 |
+| 40 | `wind_gust_kmh` | Strongest gust | km/h | 0.1 |
+| 41 | `wind_direction_degrees` | Wind from | ° | 1 |
+| 42 | `noise_db` | Noise | dB | 0.1 |
+| 43 | `noise_peak_db` | Loudest | dB | 0.1 |
+| 44 | `lightning_distance_km` | Lightning distance | km | 1 |
+| 45 | `mains_on` | Mains power | yes or no |  |
+| 46 | `power_cut` | Power cut | yes or no, a yes is an alarm |  |
+| 47 | `outage_min` | Last power cut | minutes | 1 |
+| 48 | `called` | Someone is calling | yes or no, a yes is an alarm |  |
+| 49 | `full` | Full | yes or no, a yes is an alarm |  |
+| 50 | `finished` | Finished | yes or no, a yes is an alarm |  |
+| 51 | `missed` | Not opened in time | yes or no, a yes is an alarm |  |
+| 52 | `disturbed` | Moved or knocked | yes or no, a yes is an alarm |  |
+| 53 | `left_open` | Left open | yes or no, a yes is an alarm |  |
+| 54 | `water_high` | Water is rising | yes or no, a yes is an alarm |  |
+| 55 | `water_low` | Water is low | yes or no, a yes is an alarm |  |
+| 56 | `refill` | Time to refill | yes or no, a yes is an alarm |  |
+| 57 | `mould_risk` | Damp, mould may grow | yes or no, a yes is an alarm |  |
+| 58 | `stuffy` | Open a window | yes or no, a yes is an alarm |  |
+| 59 | `arrived` | Something arrived | yes or no, a yes is an alarm |  |
+| 60 | `presence` | Someone is there | yes or no |  |
+| 61 | `vehicle` | Vehicle is there | yes or no |  |
+| 62 | `hot_water` | Hot water is ready | yes or no |  |
+| 63 | `watering` | Watering | yes or no |  |
+| 64 | `water_given_ml` | Water given | ml | 1 |
+| 65 | `cooling_c` | Air cooled by | °C | 0.1 |
+| 66 | `rain_24h_mm` | Rain in 24 hours | mm | 0.1 |
+| 67 | `rain_rate_mmh` | Rain rate | mm/h | 0.1 |
+| 68 | `pm1` | PM1 | ug/m3 | 0.1 |
+| 69 | `pm10` | PM10 | ug/m3 | 0.1 |
+| 70 | `energy_today_kwh` | Made today | kWh | 0.001 |
+| 71 | `latitude` | Latitude | ° | 0.00001 |
+| 72 | `longitude` | Longitude | ° | 0.00001 |
+| 73 | `signal_noise_db` | Signal above noise | dB | 1 |
 
 ## Setting codes
 
@@ -121,6 +157,26 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 25 | `freezer_high_c` | Freezer too warm above | °C | -40 to 10 |
 | 26 | `alarm_delay_min` | Warn after | minutes | 1 to 720 |
 | 27 | `door_delay_min` | Warn when the door is open for | minutes | 0 to 120 |
+| 28 | `rain_um_per_tip` | Rain for one tip | um | 50 to 2000 |
+| 29 | `wind_mm_per_turn` | Wind that passes in one turn | mm | 100 to 20000 |
+| 30 | `height_m` | Height above the sea | m | 0 to 6000 |
+| 31 | `co2_high_ppm` | Open a window above | ppm | 400 to 5000 |
+| 32 | `hold_min` | Stays yes after the last movement | minutes | 1 to 240 |
+| 33 | `empty_container_g` | Weight of the empty container | g | 0 to 100000 |
+| 34 | `full_container_g` | Weight of a full one | g | 100 to 200000 |
+| 35 | `refill_g` | Refill when less than this is left | g | 0 to 100000 |
+| 36 | `expected_hours` | Warn when not opened for | hours | 1 to 72 |
+| 37 | `hot_c` | Water is hot above | °C | 30 to 80 |
+| 38 | `high_c` | Too warm above | °C | -40 to 125 |
+| 39 | `low_c` | Too cold below | °C | -40 to 125 |
+| 40 | `least_cooling_c` | Least cooling to expect | °C | 1 to 25 |
+| 41 | `sensitivity` | Sensitivity, 10 is the highest |  | 1 to 10 |
+| 42 | `low_mv` | Too low below | mV | 0 to 100000 |
+| 43 | `low_kpa` | Too low below | kPa | 0 to 2000 |
+| 44 | `high_ppm` | Too high above | ppm | 0 to 5000 |
+| 45 | `water_seconds` | Water for | s | 1 to 3600 |
+| 46 | `water_below_percent` | Water when the soil is below | % | 0 to 100 |
+| 47 | `still_min` | Finished after standing still for | minutes | 1 to 60 |
 
 ## Product codes
 
@@ -136,6 +192,46 @@ They only give a new sensor its first name on the receiver.
 | 6 | Fridge |
 | 7 | Soil |
 | 8 | Power |
+| 9 | Door |
+| 10 | Letterbox |
+| 11 | Gate |
+| 12 | Motion |
+| 13 | Room |
+| 14 | Car |
+| 15 | Call button |
+| 16 | Medicine box |
+| 17 | Locker |
+| 18 | Room climate |
+| 19 | Fresh air |
+| 20 | Dust |
+| 21 | Noise |
+| 22 | Rain gauge |
+| 23 | Wind |
+| 24 | Weather |
+| 25 | Sun |
+| 26 | Storm |
+| 27 | Water can |
+| 28 | Purifier |
+| 29 | Water pressure |
+| 30 | Well |
+| 31 | Hot water |
+| 32 | Flood |
+| 33 | Fish tank |
+| 34 | Power cut |
+| 35 | Inverter |
+| 36 | Rooftop solar |
+| 37 | AC |
+| 38 | Washing |
+| 39 | Bin |
+| 40 | Pantry |
+| 41 | Balcony |
+| 42 | Watering |
+| 43 | Compost |
+| 44 | Pet bowl |
+| 45 | Pet finder |
+| 46 | Range tester |
+| 47 | Wall display |
+| 48 | Buzzer |
 
 ## Adding a code
 

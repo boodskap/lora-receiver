@@ -18,7 +18,15 @@ var VALUES = {
   23: ["dissolved_solids", "_ppm", 0], 24: ["rain", "_mm", 1], 25: ["liquid_pressure", "_kpa", 1],
   26: ["running_dry", "", 0, true], 27: ["left_on", "", 0, true], 28: ["run_time", "_min", 0], 29: ["needs_water", "", 0, true],
   30: ["used_24h", "_litres", 0], 31: ["total", "_litres", 0], 32: ["days_left", "", 0], 33: ["gas_left", "_kg", 3],
-  34: ["freezer_temperature", "_c", 1], 35: ["warmest", "_c", 1], 36: ["warm", "_min", 0], 37: ["alarm", "", 0, true]
+  34: ["freezer_temperature", "_c", 1], 35: ["warmest", "_c", 1], 36: ["warm", "_min", 0], 37: ["alarm", "", 0, true],
+  38: ["uv_index", "", 1], 39: ["wind_speed", "_kmh", 1], 40: ["wind_gust", "_kmh", 1], 41: ["wind_direction", "_degrees", 0], 42: ["noise", "_db", 1],
+  43: ["noise_peak", "_db", 1], 44: ["lightning_distance", "_km", 0], 45: ["mains_on", "", 0, true], 46: ["power_cut", "", 0, true],
+  47: ["outage", "_min", 0], 48: ["called", "", 0, true], 49: ["full", "", 0, true], 50: ["finished", "", 0, true], 51: ["missed", "", 0, true],
+  52: ["disturbed", "", 0, true], 53: ["left_open", "", 0, true], 54: ["water_high", "", 0, true], 55: ["water_low", "", 0, true],
+  56: ["refill", "", 0, true], 57: ["mould_risk", "", 0, true], 58: ["stuffy", "", 0, true], 59: ["arrived", "", 0, true],
+  60: ["presence", "", 0, true], 61: ["vehicle", "", 0, true], 62: ["hot_water", "", 0, true], 63: ["watering", "", 0, true],
+  64: ["water_given", "_ml", 0], 65: ["cooling", "_c", 1], 66: ["rain_24h", "_mm", 1], 67: ["rain_rate", "_mmh", 1], 68: ["pm1", "", 1],
+  69: ["pm10", "", 1], 70: ["energy_today", "_kwh", 3], 71: ["latitude", "", 5], 72: ["longitude", "", 5], 73: ["signal_noise", "_db", 0]
 };
 var SETTINGS = {
   period_s: [1, 60, 43200], empty_mm: [2, 31, 10000], full_mm: [3, 30, 9999], capacity_litres: [4, 1, 1000000],
@@ -28,7 +36,11 @@ var SETTINGS = {
   full_gas_g: [17, 500, 50000], pulses_per_kwh: [18, 0, 100000], mains_volts: [19, 100, 480], clamp_1_percent: [20, 1, 200],
   clamp_2_percent: [21, 1, 200], clamp_3_percent: [22, 1, 200],
   fridge_high_c: [23, -30, 30], fridge_low_c: [24, -30, 30], freezer_high_c: [25, -40, 10], alarm_delay_min: [26, 1, 720],
-  door_delay_min: [27, 0, 120]
+  door_delay_min: [27, 0, 120],
+  rain_um_per_tip: [28, 50, 2000], wind_mm_per_turn: [29, 100, 20000], height_m: [30, 0, 6000], co2_high_ppm: [31, 400, 5000], hold_min: [32, 1, 240],
+  empty_container_g: [33, 0, 100000], full_container_g: [34, 100, 200000], refill_g: [35, 0, 100000], expected_hours: [36, 1, 72], hot_c: [37, 30, 80],
+  high_c: [38, -40, 125], low_c: [39, -40, 125], least_cooling_c: [40, 1, 25], sensitivity: [41, 1, 10], low_mv: [42, 0, 100000],
+  low_kpa: [43, 0, 2000], high_ppm: [44, 0, 5000], water_seconds: [45, 1, 3600], water_below_percent: [46, 0, 100], still_min: [47, 1, 60]
 };
 
 // Reads a code and its value, 7 bits at a time, from b at position i. Returns null if it is cut off.
