@@ -1,0 +1,79 @@
+// The receiver's memory of its sensors. Runs on a computer: tests/run.sh
+#include <cstdlib>
+#include "../firmware/receiver/sensors.h"
+
+using namespace sensorlink;
+static int failures = 0;
+#define CHECK(x) do { if (!(x)) { std::printf("FAILED line %d: %s\n", __LINE__, #x); failures++; } } while (0)
+
+static void hear(Sensor& s, std::initializer_list<Item> values) {
+  s.latest = Report();
+  for (const Item& v : values) s.latest.values.add(v.code, v.value);
+  s.heard = true;
+  s.heardAt = millis();
+  s.chooseMain();
+  s.remember();
+}
+
+int main() {
+  static Sensors all;
+  all.begin();
+  CHECK(all.count() == 0 && all.find(0) == -1);
+  const int a = all.add(0x3F2A, kTankProduct), b = all.add(7, 999);
+  CHECK(!strcmp(all[a].saved.name, "Tank 3F2A") && !strcmp(all[b].saved.name, "Sensor 0007"));
+
+  // The main value stays the same when it could not be measured
+  Sensor& s = all[a];
+  hear(s, {{kTemperature, 310}});
+  CHECK(s.mainValue()->code == kTemperature);
+  hear(s, {{kLevel, 725}, {kTemperature, 310}});  // a better one takes over
+  CHECK(s.mainValue()->code == kLevel && asNumber(*s.mainValue()) == 72.5f && s.historyCount == 1);
+  hear(s, {{kTemperature, 310}});
+  CHECK(!s.mainValue() && s.historyCount == 1 && !s.isLow());
+  s.saved.warnBelow = true; s.saved.lowLimit = 20;
+  hear(s, {{kLevel, 199}});
+  CHECK(s.isLow() && !s.isHigh());
+  for (int i = 0; i < 200; i++) hear(s, {{kLevel, i}});
+  CHECK(s.historyCount == HISTORY);
+
+  // Settings on their way to the sensor
+  SettingItems told;
+  told.add(kPeriodS, 600); told.add(kEmptyMm, 1300);
+  s.learn(told);
+  s.saved.wanted.add(kEmptyMm, 1500);
+  CHECK(!s.learn(told) && s.saved.wanted.count == 1);  // not taken yet
+  told.change(kEmptyMm, 1500);
+  CHECK(s.learn(told) && s.saved.wanted.count == 0 && !s.settingsRefused);
+  s.saved.wanted.add(kPeriodS, 60);
+  s.settingsSent = SETTINGS_TRIES;
+  CHECK(s.learn(told) && s.saved.wanted.count == 0 && s.settingsRefused);  // given up
+
+  // Late reports
+  fakeMillis() += 1859 * 1000;
+  CHECK(!s.isStale());
+  fakeMillis() += 2000;
+  CHECK(s.isStale());
+  s.latest.flags = kBatteryLow;
+  CHECK(!s.isStale());
+
+  // After a power cut everything that matters is still there, and no old message gets in
+  all.accept(a, 100); all.accept(a, 110); all.accept(a, 140);
+  all.saveToken(a, "token-1");
+  strcpy(s.saved.name, "Roof");
+  CHECK(all.save(a));
+  static Sensors again;
+  again.begin();
+  CHECK(again.count() == 2 && !strcmp(again[a].saved.name, "Roof") && again[a].thingToken == "token-1" && again[a].lastSequence == 140);
+  CHECK(again[a].saved.mainCode == kLevel && again[b].saved.id == 7 && again[b].thingToken.isEmpty());
+
+  again.forget(a);
+  CHECK(again.count() == 1 && again.find(0x3F2A) == -1);
+  static Sensors last;
+  last.begin();
+  CHECK(last.count() == 1 && last.find(7) == b && last.add(9, 1) == a && last[a].thingToken.isEmpty() && last[a].lastSequence == 0);
+  for (int id = 100; last.count() < MAX_SENSORS; id++) CHECK(last.add(id, 0) >= 0);
+  CHECK(last.add(5000, 0) == -1);
+
+  std::printf(failures ? "%d checks failed\n" : "Receiver memory: all checks passed\n", failures);
+  return failures ? EXIT_FAILURE : EXIT_SUCCESS;
+}

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Checks that need no hardware. Needs g++ and Node.js.
+set -e
+cd "$(dirname "$0")/.."
+cmp protocol/sensor_link.h firmware/receiver/sensor_link.h
+cmp protocol/sensor_link.h examples/new_sensor/sensor_link.h
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+g++ -std=c++11 -Wall -Wextra tests/test_sensor_link.cpp -o "$out/link"
+g++ -std=c++17 -Wall -Wextra -Itests/fake_arduino tests/test_sensors.cpp -o "$out/sensors"
+"$out/link"
+"$out/sensors"
+node tests/test_payload_formatter.js

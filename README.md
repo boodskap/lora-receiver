@@ -1,0 +1,130 @@
+# LoRa Receiver
+
+One receiver for all your battery sensors at home. It hears them by LoRa, shows their readings on its display and its own web page, and passes them on to Boodskap.
+
+It does not matter what a sensor measures. Each report says what is in it, so a new sensor product works with a receiver that is already on somebody's shelf.
+
+<img src="docs/images/receiver.jpg" alt="The receiver, showing a tank at 72%" width="460">
+
+> [!IMPORTANT]
+> This is a first prototype. The programs compile and their logic is tested on a computer, but nothing has run on real boards yet, and it has not sent to a live Boodskap Space. Have someone qualified check the design before you use it.
+
+## What it does
+
+- **Up to 32 sensors.** Each one appears by itself when it first reports.
+- **Any kind of reading.** Level, temperature, humidity, weight, power, open or closed, leaks and [more](protocol/PROTOCOL.md#readings).
+- **Works without the internet.** The display and the web page need only the receiver's own Wi-Fi.
+- **Sends to Boodskap** if you want it to, with each sensor as its own Thing.
+- **Changes sensors from a distance.** A sensor tells the receiver which settings it has. You change them on the web page, and the sensor takes them with its next report.
+- **Hands over to LoRaWAN.** A sensor that has LoRaWAN keys can be moved to a gateway from the web page.
+
+![The receiver's web page with two tanks and a cold room, showing example readings](docs/images/web_page.png)
+
+```mermaid
+flowchart LR
+  A[Tank sensor] -- LoRa --> R[LoRa Receiver]
+  B[Your next sensor] -- LoRa --> R
+  R --> D[Display and web page]
+  R -- home Wi-Fi --> S[Boodskap]
+```
+
+## Sensors that work with it
+
+- [Tank Sensor](https://github.com/boodskap/tank-sensor), a solar level sensor for water tanks
+- Your own: see [Making a new sensor](#making-a-new-sensor)
+
+## Parts and cost
+
+About **₹3,100** before delivery, at Indian shop prices with GST seen in December 2026.
+
+| Part | About ₹ |
+|---|---|
+| Heltec WiFi LoRa 32 V3, 863–928 MHz ([Robocraze](https://robocraze.com/products/heltec-wifi-lora-32-v3-sx1262-esp32-s3-development-board)) | 2,955 |
+| 868 MHz antenna, SMA male ([Makestore](https://www.makestore.in/product/865-868-mhz-1-8dbi-gain-rubber-duck-antenna/)) | 65 |
+| U.FL to SMA female cable, 10 cm ([Robocraze](https://robocraze.com/products/mini-pci-u-fl-to-sma-female-pigtail-cable-10cm-ipx-to-sma-extension)) | 49 |
+
+You also need a USB-C charger, four small screws, and the printed case: [`receiver_case.stl`](hardware/stl/receiver_case.stl), which needs a small area of supports, and [`receiver_bezel.stl`](hardware/stl/receiver_bezel.stl).
+
+## Wiring
+
+There is no soldering, only the antenna cable and USB-C power.
+
+![Receiver wiring diagram](docs/images/receiver_wiring.png)
+
+## Loading the firmware
+
+The program loads from the Arduino IDE over USB-C. **Fit the antenna before you power the radio.**
+
+1. In Preferences, add this board address: `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
+2. In Boards Manager, install **esp32 by Espressif**. In Library Manager, install **RadioLib 8.0.0**, **U8g2** and **Boodskap**.
+3. Change the 16 numbers of `LINK_KEY` in [`config.h`](firmware/receiver/config.h) to your own, and put the same ones in every sensor. The key in this repository is public, so anybody could pose as your sensor with it. Do not publish yours. This prints a new one, if you have Python:
+   ```sh
+   python3 -c "import secrets; print(', '.join('0x%02X' % b for b in secrets.token_bytes(16)))"
+   ```
+4. Open `firmware/receiver`, choose **Heltec WiFi LoRa 32(V3)**, and upload.
+
+## Setting it up
+
+1. Join the Wi-Fi network **SensorReceiver** with the password on the receiver's display, and open `http://192.168.4.1`.
+2. Each sensor in range has its own card. Open its settings to give it a name, to change how it works, and to set limits for a warning.
+3. To see the page from your home network, fill in your home Wi-Fi at the bottom. Changing a setting from there asks for the user name `receiver` and the password on the display. Anybody on your home network can see the readings.
+
+The button on the receiver steps through the sensors and the Wi-Fi details. Left alone, the display goes round the sensors by itself. Other software can read everything as JSON from `/api/sensors`.
+
+If you replace a sensor or wipe its memory, press **Forget this sensor**. The receiver refuses messages that are older than ones it has seen, so that nobody can record and replay them.
+
+## Sending to Boodskap
+
+The receiver uses the [Boodskap library for Arduino](https://github.com/boodskap/boodskap-arduino) and needs your home Wi-Fi.
+
+1. In Boodskap, make one Thing for each sensor and open **Show the code** on its page.
+2. On the receiver's page, tick **Send readings to Boodskap** and paste the **Space address**. It begins with `https://` and is the same for all sensors.
+3. In each sensor's settings, paste that Thing's **token**.
+
+The card then says whether the last report was accepted. Every reading becomes a Signal, with its unit in its name, such as `level_percent` or `temperature_c`. The receiver adds `signal_dbm`, and for a sensor with a battery `battery_mv`, `charging` and `battery_low`.
+
+If the internet is away, the last 8 reports of each sensor wait and are sent when it is back. They then carry the time they arrive, not the time they were measured. Tokens are never shown again after you save them, and they are cleared if you change the Space address.
+
+## Making a new sensor
+
+[`examples/new_sensor`](examples/new_sensor) is a complete battery sensor for a Seeed XIAO nRF52840 with a Wio-SX1262 radio. It reports the temperature of its own chip, so you can try it without any other part. To make a product of it, change three things:
+
+```cpp
+// config.h: what it is, and the settings it has
+{sensorlink::kPeriodS, 600},
+{sensorlink::kOffset, 0},
+
+// new_sensor.ino: set up the pins
+void prepareSensor() { pinMode(D0, INPUT_PULLUP); }
+
+// and measure
+void measure(sensorlink::Report& report, float chipC) {
+  report.values.add(sensorlink::kOpen, digitalRead(D0) == HIGH);
+}
+```
+
+You get the rest from [`sensor_node.h`](examples/new_sensor/sensor_node.h): deep sleep, battery protection, transmit power, settings by radio and over USB, and LoRaWAN with [one payload formatter](protocol/payload_formatter.js) for all products.
+
+A sensor on another board only has to speak the same [radio protocol](protocol/PROTOCOL.md). It is one header file without any dependencies.
+
+## Limits and cautions
+
+- **Not a LoRaWAN gateway.** Sensors send to this receiver in their own simple format. For LoRaWAN you need a gateway and a network server.
+- **Not an alarm.** Reports can get lost, and a warning is only shown on the display and the web page. Do not rely on it where people could get hurt.
+- **Not secret.** Reports are signed, so they cannot be forged without your key, but anybody in range can read them. LoRaWAN encrypts them.
+- **One at a time.** Two sensors that send at the same moment disturb each other. They try again after a random wait, and few sensors with long pauses work best. Range and the number of sensors have not been tested.
+- **Radio rules.** It uses 865.4 MHz, in India's licence-exempt 865 to 868 MHz band. Other countries have other rules. Selling it would need equipment type approval.
+
+## In this repository
+
+| Folder | What is in it |
+|---|---|
+| [`firmware/receiver`](firmware/receiver) | The receiver's program, for the Heltec V3 |
+| [`protocol`](protocol) | What sensors and the receiver say to each other, and the LoRaWAN payload formatter |
+| [`examples/new_sensor`](examples/new_sensor) | Starting point for a new sensor |
+| [`hardware/stl`](hardware/stl) | The printed case |
+| [`tests`](tests) | Checks that need no hardware: `tests/run.sh` |
+
+## License
+
+[MIT](LICENSE). The programs use these libraries, which have their own licenses: [RadioLib](https://github.com/jgromes/RadioLib) (MIT), [U8g2](https://github.com/olikraus/u8g2) (BSD 2-clause) and [Boodskap for Arduino](https://github.com/boodskap/boodskap-arduino) (Apache-2.0).

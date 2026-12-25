@@ -1,0 +1,594 @@
+// Home receiver for battery sensors: Heltec WiFi LoRa 32 V3 (ESP32-S3, SX1262, 0.96" OLED).
+// Hears every sensor that speaks sensor_link.h by LoRa, whatever it measures, answers it, shows
+// its values on the display and on a web page, and passes them on to Boodskap if that is set up.
+#include <Arduino.h>
+#include <Preferences.h>
+#include <RadioLib.h>
+#include <SPI.h>
+#include <U8g2lib.h>
+#include <WebServer.h>
+#include <WiFi.h>
+#include <Wire.h>
+#include <esp_random.h>
+
+#include "boodskap_sender.h"
+#include "config.h"
+#include "sensor_link.h"
+#include "sensors.h"
+#include "web_page.h"
+
+// Pins fixed on the Heltec V3 board
+constexpr int LORA_CS_PIN = 8, LORA_IRQ_PIN = 14, LORA_RESET_PIN = 12, LORA_BUSY_PIN = 13;
+constexpr int LORA_SCK_PIN = 9, LORA_MISO_PIN = 11, LORA_MOSI_PIN = 10;
+constexpr int OLED_SDA_PIN = 17, OLED_SCL_PIN = 18, OLED_RESET_PIN = 21, OLED_POWER_PIN = 36;
+constexpr int BUTTON_PIN = 0;
+
+SX1262 radio = new Module(LORA_CS_PIN, LORA_IRQ_PIN, LORA_RESET_PIN, LORA_BUSY_PIN);
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2_R0, OLED_RESET_PIN, OLED_SCL_PIN, OLED_SDA_PIN);
+WebServer server(80);
+Preferences store;
+Sensors sensors;
+BoodskapSender boodskap;
+
+struct Settings {
+  String homeSsid, homePass, apPass;
+  bool boodskapOn;
+  String spaceAddress;
+} settings;
+
+volatile bool packetWaiting = false;
+bool radioReady = false;
+constexpr int WIFI_SCREEN = -1;
+int screen = WIFI_SCREEN;       // a place in sensors, or WIFI_SCREEN
+uint32_t screenChangedAt = 0;
+uint32_t holdScreenMs = 120000;  // before the display moves on by itself
+uint16_t turnedAway = 0;         // sensors heard when all places were taken
+const char* const AP_NAME = "SensorReceiver";
+const char* const WEB_USER = "receiver";
+
+void IRAM_ATTR onPacket() { packetWaiting = true; }
+void handlePacket();
+
+void loadSettings() {
+  store.begin("receiver", false);
+  settings.homeSsid = store.getString("ssid", "");
+  settings.homePass = store.getString("pass", "");
+  settings.apPass = store.getString("appass", "");
+  settings.boodskapOn = store.getBool("cloud", false);
+  settings.spaceAddress = store.getString("space", "");
+}
+
+void makeApPassword() {
+  if (settings.apPass.length() >= 8) return;
+  // Each receiver makes its own password on first start and shows it on the display.
+  // This runs after Wi-Fi has started, because the chip's random numbers need the radio.
+  const char letters[] = "abcdefghjkmnpqrstuvwxyz23456789";
+  String made;
+  for (int i = 0; i < 10; i++) made += letters[esp_random() % (sizeof(letters) - 1)];
+  settings.apPass = made;
+  store.putString("appass", made);
+}
+
+bool usesPublicKey() {
+  // The key that this program is published with. Everybody knows it.
+  const uint8_t known[16] = {0x31, 0x9C, 0x47, 0xE0, 0x5B, 0x12, 0xAA, 0x6D, 0x84, 0x3F, 0xC1, 0x70, 0x2E, 0xD9, 0x56, 0x0B};
+  return memcmp(LINK_KEY, known, sizeof(known)) == 0;
+}
+
+// ---------- Display ----------
+
+void drawCentred(const char* text, int y) {
+  display.drawUTF8((128 - display.getUTF8Width(text)) / 2, y, text);
+}
+
+void drawWifi() {
+  char line[48];
+  display.setFont(u8g2_font_6x12_tf);
+  display.drawStr(0, 12, "Wi-Fi: SensorReceiver");
+  snprintf(line, sizeof(line), "Pass: %s", settings.apPass.c_str());
+  display.drawStr(0, 27, line);
+  display.drawStr(0, 42, WiFi.softAPIP().toString().c_str());
+  if (WiFi.status() == WL_CONNECTED) snprintf(line, sizeof(line), "Home %s", WiFi.localIP().toString().c_str());
+  else snprintf(line, sizeof(line), settings.homeSsid.isEmpty() ? "Home Wi-Fi not set" : "Home Wi-Fi: no link");
+  display.drawStr(0, 57, line);
+}
+
+// "72%", "21.5 °C", "Yes": a value as people read it.
+String valueText(const sensorlink::Item& item, bool withUnit) {
+  const sensorlink::ValueKind* k = sensorlink::valueKind(item.code);
+  if (k && k->yesNo) return item.value ? "Yes" : "No";
+  String text(asNumber(item), static_cast<unsigned int>(k ? k->decimals : 0));
+  if (k && withUnit && k->unit[0]) text += k->unit[0] == '%' ? String("%") : String(" ") + k->unit;
+  return text;
+}
+
+void drawSensor(const Sensor& s) {
+  const sensorlink::Item* main = s.mainValue();
+  const sensorlink::ValueKind* kind = main ? sensorlink::valueKind(main->code) : nullptr;
+  // Something in percent gets a picture at the left, filled to the level
+  const bool picture = kind && kind->unit[0] == '%';
+  const int left = picture ? 36 : 0;
+  if (picture) {
+    const int fill = static_cast<int>(constrain(asNumber(*main), 0.0f, 100.0f) * 0.54f + 0.5f);
+    display.drawRFrame(0, 2, 28, 60, 4);
+    display.drawBox(3, 59 - fill, 22, fill);
+  }
+  display.setFont(u8g2_font_6x12_tf);
+  display.drawUTF8(left, 10, s.saved.name);
+
+  String big = main ? valueText(*main, false) : String("--");
+  if (picture) big = String(static_cast<int>(asNumber(*main) + 0.5f)) + "%";
+  display.setFont(u8g2_font_logisoso20_tf);
+  display.drawStr(left, 35, big.c_str());
+  const int afterBig = left + display.getStrWidth(big.c_str()) + 4;
+  display.setFont(u8g2_font_6x12_tf);
+  if (kind && !picture) display.drawUTF8(afterBig, 35, kind->unit);
+  const sensorlink::Item* second = main && main == s.latest.values.list && s.latest.values.count > 1 ? main + 1 : nullptr;
+  // The second value, or what the only one is
+  if (second) display.drawUTF8(left, 48, valueText(*second, true).c_str());
+  else if (kind) display.drawUTF8(left, 48, kind->label);
+
+  String state;
+  if (!s.heard) state = "Waiting...";
+  else if (s.isStale()) state = "NO SIGNAL";
+  else if (!main) state = "No reading";
+  else if (s.isLow()) state = "LOW";
+  else if (s.isHigh()) state = "HIGH";
+  else {
+    if (s.latest.batteryMv) state = String(s.latest.batteryMv / 1000.0f, 2) + "V ";
+    state += s.ageSeconds() < 60 ? String("now") : String(s.ageSeconds() / 60) + "m";
+  }
+  display.drawStr(left, 61, state.c_str());
+}
+
+void draw() {
+  display.clearBuffer();
+  if (!radioReady) {
+    display.setFont(u8g2_font_6x12_tf);
+    drawCentred("LoRa radio fault", 36);
+  } else if (screen != WIFI_SCREEN && sensors[screen].used()) {
+    drawSensor(sensors[screen]);
+  } else {
+    drawWifi();
+  }
+  display.sendBuffer();
+}
+
+// The next sensor, and after the last one the Wi-Fi details if they are wanted.
+void nextScreen(bool withWifi) {
+  for (int i = screen + 1; i < static_cast<int>(MAX_SENSORS); i++) {
+    if (sensors[i].used()) {
+      screen = i;
+      return;
+    }
+  }
+  screen = WIFI_SCREEN;
+  if (!withWifi && sensors.count() > 0) nextScreen(true);
+}
+
+// ---------- Boodskap ----------
+
+// A value's name in Boodskap and in the API, such as temperature_c. The second temperature of a
+// sensor is temperature_2_c, so that the unit stays at the end.
+String valueName(const sensorlink::Report& report, size_t index) {
+  const uint8_t code = report.values.list[index].code;
+  int which = 1;
+  for (size_t i = 0; i < index; i++) which += report.values.list[i].code == code;
+  const sensorlink::ValueKind* k = sensorlink::valueKind(code);
+  String name = k ? String(k->name) : String("value_") + code;
+  if (which > 1) name += String("_") + which;
+  return k ? name + k->suffix : name;
+}
+
+String valueJson(const sensorlink::Item& item) {
+  const sensorlink::ValueKind* k = sensorlink::valueKind(item.code);
+  if (k && k->yesNo) return item.value ? "true" : "false";
+  return k && k->decimals ? String(asNumber(item), static_cast<unsigned int>(k->decimals)) : String(item.value);
+}
+
+const char* yesNo(bool b) { return b ? "true" : "false"; }
+
+// The message for one sensor. Every name becomes a Signal of its Thing in Boodskap.
+String messageFor(const Sensor& s) {
+  const sensorlink::Report& r = s.latest;
+  String m = "{";
+  for (size_t i = 0; i < r.values.count; i++) m += "\"" + valueName(r, i) + "\":" + valueJson(r.values.list[i]) + ",";
+  if (r.batteryMv) {
+    m += "\"battery_mv\":" + String(r.batteryMv);
+    m += String(",\"charging\":") + yesNo(r.flags & sensorlink::kCharging);
+    m += String(",\"battery_low\":") + yesNo(r.flags & sensorlink::kBatteryLow) + ",";
+  }
+  return m + "\"signal_dbm\":" + String(static_cast<int>(s.rssiDbm)) + "}";
+}
+
+void sendToBoodskap(size_t place) {
+  const Sensor& s = sensors[place];
+  const bool on = settings.boodskapOn && s.used() && !s.thingToken.isEmpty();
+  boodskap.send({place, on ? settings.spaceAddress : String(), on ? s.thingToken : String(), on && s.heard ? messageFor(s) : String()});
+}
+
+// ---------- Web page ----------
+
+String jsonText(const String& text) {
+  String out = "\"";
+  for (const char c : text) {
+    if (c == '"' || c == '\\') { out += '\\'; out += c; }
+    else if (static_cast<uint8_t>(c) < 0x20) { char code[8]; snprintf(code, sizeof(code), "\\u%04x", c); out += code; }
+    else out += c;
+  }
+  return out + "\"";
+}
+
+String sensorJson(size_t place) {
+  const Sensor& s = sensors[place];
+  const sensorlink::Report& r = s.latest;
+  const BoodskapSender::Status& cloud = boodskap.status(place);
+  char part[480];
+  snprintf(part, sizeof(part),
+           "{\"id\":%u,\"product\":%u,\"mainCode\":%u,\"heard\":%s,\"stale\":%s,\"low\":%s,\"high\":%s,\"ageS\":%lu,\"batteryMv\":%u,\"charging\":%s,\"batteryLow\":%s,"
+           "\"rssiDbm\":%d,\"powerDbm\":%d,\"refused\":%u,\"lorawanReady\":%s,\"wantLorawan\":%s,\"askedLorawan\":%s,\"settingsRefused\":%s,"
+           "\"tokenSet\":%s,\"cloud\":{\"tried\":%s,\"code\":%d,\"waiting\":%d,\"planLimit\":%s},",
+           s.saved.id, s.saved.product, s.saved.mainCode, yesNo(s.heard), yesNo(s.isStale()), yesNo(s.isLow()), yesNo(s.isHigh()),
+           static_cast<unsigned long>(s.heard ? s.ageSeconds() : 0), r.batteryMv, yesNo(r.flags & sensorlink::kCharging), yesNo(r.flags & sensorlink::kBatteryLow),
+           static_cast<int>(s.rssiDbm), r.powerDbm, s.refused, yesNo(r.flags & sensorlink::kLorawanReady), yesNo(s.wantLorawan), yesNo(s.askedLorawan),
+           yesNo(s.settingsRefused), yesNo(!s.thingToken.isEmpty()), yesNo(cloud.tried), cloud.code, cloud.waiting, yesNo(cloud.planLimit));
+  String body = part;
+  body += "\"name\":" + jsonText(s.saved.name);
+  body += ",\"warnBelow\":" + (s.saved.warnBelow ? String(s.saved.lowLimit, 2) : String("null"));
+  body += ",\"warnAbove\":" + (s.saved.warnAbove ? String(s.saved.highLimit, 2) : String("null"));
+  body += ",\"values\":[";
+  for (size_t i = 0; s.heard && i < r.values.count; i++) {
+    const sensorlink::Item& v = r.values.list[i];
+    const sensorlink::ValueKind* k = sensorlink::valueKind(v.code);
+    if (i) body += ',';
+    body += "{\"code\":" + String(v.code) + ",\"name\":" + jsonText(valueName(r, i)) + ",\"label\":" + jsonText(k ? String(k->label) : String("Value ") + v.code);
+    body += ",\"unit\":" + jsonText(k ? k->unit : "") + ",\"value\":" + valueJson(v) + "}";
+  }
+  body += "],\"settings\":[";
+  for (size_t i = 0; i < s.settings.count; i++) {
+    const sensorlink::Item& item = s.settings.list[i];
+    const sensorlink::SettingKind* k = sensorlink::settingKind(item.code);
+    const sensorlink::Item* wanted = s.saved.wanted.find(item.code);
+    if (i) body += ',';
+    body += "{\"code\":" + String(item.code) + ",\"label\":" + jsonText(k ? String(k->label) : String("Setting ") + item.code) + ",\"unit\":" + jsonText(k ? k->unit : "");
+    body += ",\"value\":" + String(wanted ? wanted->value : item.value) + ",\"onItsWay\":" + yesNo(wanted);
+    body += ",\"lowest\":" + String(k ? k->lowest : INT32_MIN) + ",\"highest\":" + String(k ? k->highest : INT32_MAX) + ",\"sameAsValue\":" + String(k ? k->sameAsValue : 0) + "}";
+  }
+  body += "],\"history\":[";
+  const sensorlink::ValueKind* k = sensorlink::valueKind(s.saved.mainCode);
+  for (size_t i = 0; i < s.historyCount; i++) {
+    if (i) body += ',';
+    body += String(s.history[(s.historyNext + HISTORY - s.historyCount + i) % HISTORY], static_cast<unsigned int>(k ? k->decimals : 0));
+  }
+  return body + "]}";
+}
+
+// Sent piece by piece: with many sensors the whole of it would be a large text in memory.
+void sendSensors() {
+  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  String head = "{\"homeWifi\":" + jsonText(settings.homeSsid);
+  head += ",\"homeAddress\":" + jsonText(WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : String());
+  head += String(",\"boodskapOn\":") + yesNo(settings.boodskapOn) + ",\"spaceAddress\":" + jsonText(settings.spaceAddress);
+  head += String(",\"publicKey\":") + yesNo(usesPublicKey()) + ",\"turnedAway\":" + turnedAway + ",\"sensors\":[";
+  server.send(200, "application/json", head);
+  bool first = true;
+  for (size_t i = 0; i < MAX_SENSORS; i++) {
+    if (packetWaiting) handlePacket();  // a sensor waits only a second for its answer
+    if (!sensors[i].used()) continue;
+    server.sendContent((first ? "" : ",") + sensorJson(i));
+    first = false;
+  }
+  server.sendContent("]}");
+  server.sendContent("");
+}
+
+void refuse(const char* why) { server.send(400, "text/plain", why); }
+
+// Who may change settings: anybody on the receiver's own Wi-Fi, which has a password, and on the
+// home Wi-Fi only with that same password. The extra header keeps other web sites out: a browser
+// does not let them send it.
+bool mayChange() {
+  if (server.header("X-Receiver") != "1") {
+    server.send(403, "text/plain", "Use the receiver's own page.");
+    return false;
+  }
+  if (server.client().localIP() == WiFi.softAPIP()) return true;
+  if (server.authenticate(WEB_USER, settings.apPass.c_str())) return true;
+  server.requestAuthentication(BASIC_AUTH, "Sensor receiver");
+  return false;
+}
+
+int placeFromRequest() {
+  const int place = sensors.find(static_cast<uint16_t>(server.arg("id").toInt()));
+  if (place < 0) refuse("This sensor is not known any more.");
+  return place;
+}
+
+bool isPlainToken(const String& token) {
+  for (const char c : token) {
+    if (c <= ' ' || c > '~') return false;
+  }
+  return true;
+}
+
+// Reads a whole number that must be the entire text.
+bool readWhole(const String& text, int32_t& out) {
+  char* end;
+  errno = 0;
+  const long v = strtol(text.c_str(), &end, 10);
+  if (text.isEmpty() || *end || errno) return false;
+  out = v;
+  return true;
+}
+
+// Reads an optional limit. Blank means none.
+bool readLimit(const String& text, bool& used, float& out) {
+  used = !text.isEmpty();
+  if (!used) return true;
+  char* end;
+  const float v = strtof(text.c_str(), &end);
+  if (*end || !isfinite(v)) return false;
+  out = v;
+  return true;
+}
+
+void saveSensor() {
+  if (!mayChange()) return;
+  const int place = placeFromRequest();
+  if (place < 0) return;
+  Sensor& s = sensors[place];
+  SavedSensor next = s.saved;
+  String name = server.arg("name"), token = server.arg("token");
+  name.trim();
+  token.trim();
+  if (name.isEmpty() || name.length() >= sizeof(next.name)) return refuse("The name must have 1 to 32 letters.");
+  if (token.length() > MAX_TOKEN || !isPlainToken(token)) return refuse("That does not look like a Thing token.");
+  if (!readLimit(server.arg("below"), next.warnBelow, next.lowLimit) || !readLimit(server.arg("above"), next.warnAbove, next.highLimit)) return refuse("The limits must be numbers.");
+
+  // The sensor's own settings arrive as "setting_<code>". Only real changes are sent to it.
+  SettingItems wanted;
+  for (size_t i = 0; i < s.settings.count; i++) {
+    const sensorlink::Item& has = s.settings.list[i];
+    const String field = String("setting_") + has.code;
+    if (!server.hasArg(field)) continue;
+    int32_t value;
+    if (!readWhole(server.arg(field), value) || !sensorlink::settingInRange(has.code, value)) return refuse("One of the sensor's settings is out of range.");
+    if (value != has.value) wanted.add(has.code, value);
+  }
+  const auto setTo = [&](uint8_t code) { return wanted.get(code, s.settings.get(code, 0)); };
+  if (s.settings.find(sensorlink::kEmptyMm) && s.settings.find(sensorlink::kFullMm) && setTo(sensorlink::kEmptyMm) <= setTo(sensorlink::kFullMm)) {
+    return refuse("The empty distance must be larger than the full one.");
+  }
+  if (s.settings.count) next.wanted = wanted;
+  strlcpy(next.name, name.c_str(), sizeof(next.name));
+
+  s.saved = next;
+  s.settingsSent = 0;
+  s.settingsRefused = false;
+  s.wantLorawan = server.arg("link") == "lorawan" && (s.latest.flags & sensorlink::kLorawanReady);
+  s.askedLorawan = s.askedLorawan && s.wantLorawan;
+  bool kept = sensors.save(place);
+  if (server.arg("notoken") == "1") kept = sensors.saveToken(place, "") && kept;
+  else if (!token.isEmpty()) kept = sensors.saveToken(place, token) && kept;
+  if (!kept) return server.send(500, "text/plain", "The receiver could not keep these settings.");
+  sendToBoodskap(place);
+  server.send(200, "text/plain", next.wanted.count || s.wantLorawan ? "Saved. The sensor gets its part at its next report." : "Saved.");
+  draw();
+}
+
+void forgetSensor() {
+  if (!mayChange()) return;
+  const int place = placeFromRequest();
+  if (place < 0) return;
+  sensors.forget(place);
+  sendToBoodskap(place);
+  turnedAway = 0;
+  if (screen == place) screen = WIFI_SCREEN;
+  server.send(200, "text/plain", "Forgotten. It comes back as a new one if it reports again.");
+  draw();
+}
+
+void saveReceiver() {
+  if (!mayChange()) return;
+  const String ssid = server.arg("ssid"), pass = server.arg("pass");
+  String address = server.arg("space");
+  const bool on = server.arg("boodskap") == "1";
+  address.trim();
+  while (address.endsWith("/")) address.remove(address.length() - 1);
+  if (ssid.length() > 32 || pass.length() > 63 || (pass.length() > 0 && pass.length() < 8)) return refuse("The Wi-Fi password must have 8 to 63 letters.");
+  if (address.length() > 200 || !isPlainToken(address)) return refuse("That does not look like a Space address.");
+  if (!address.isEmpty() && !address.startsWith("https://")) return refuse("The Space address must begin with https://");
+  if (on && address.isEmpty()) return refuse("Fill in the Space address first.");
+
+  String said = "Saved.";
+  if (address != settings.spaceAddress) {
+    // Tokens belong to one Space. Without this, a wrong address would be handed the old Space's tokens.
+    bool hadTokens = false;
+    for (size_t i = 0; i < MAX_SENSORS; i++) {
+      if (!sensors[i].used() || sensors[i].thingToken.isEmpty()) continue;
+      hadTokens = true;
+      sensors.saveToken(i, "");
+    }
+    if (hadTokens) said += " The Space is a different one, so fill in each sensor's Thing token again.";
+    settings.spaceAddress = address;
+    store.putString("space", address);
+  }
+  if (on != settings.boodskapOn) {
+    settings.boodskapOn = on;
+    store.putBool("cloud", on);
+  }
+  for (size_t i = 0; i < MAX_SENSORS; i++) sendToBoodskap(i);
+
+  const bool newWifi = ssid != settings.homeSsid || pass.length() > 0;
+  if (newWifi) {
+    settings.homeSsid = ssid;
+    settings.homePass = pass;
+    store.putString("ssid", ssid);
+    store.putString("pass", pass);
+  }
+  server.send(200, "text/plain", said);
+  if (newWifi) {
+    delay(200);  // let the answer leave first
+    WiFi.disconnect();
+    if (!ssid.isEmpty()) WiFi.begin(ssid.c_str(), pass.c_str());
+  }
+}
+
+// ---------- LoRa ----------
+
+void answer(Sensor& s, const sensorlink::Report& report) {
+  sensorlink::Answer a;
+  a.nodeId = report.nodeId;
+  a.sequence = report.sequence;
+  a.snrDb = static_cast<int8_t>(constrain(s.snrDb, -30.0f, 30.0f));
+  a.command = s.wantLorawan ? sensorlink::kUseLorawan : sensorlink::kNoCommand;
+  a.settings = s.saved.wanted;
+  a.describe = s.settings.count == 0;  // not told since this receiver started
+  uint8_t out[sensorlink::kMaxAnswerSize];
+  const size_t size = sensorlink::encode(a, LINK_KEY, out);
+  delay(40);  // the sensor needs a moment to start listening
+  radio.transmit(out, size);
+  if (s.wantLorawan) {
+    s.askedLorawan = true;
+    s.askedInRestart = report.sequence >> 16;
+  }
+}
+
+void handleReport(const sensorlink::Report& report) {
+  int place = sensors.find(report.nodeId);
+  if (place < 0) {
+    place = sensors.add(report.nodeId, report.product);
+    if (place < 0) {
+      if (turnedAway < UINT16_MAX) turnedAway++;
+      return;
+    }
+    if (sensors.count() == 1) screen = place;
+  }
+  Sensor& s = sensors[place];
+  const sensorlink::Order order = sensorlink::orderOf(report.sequence, s.lastSequence);
+  if (order == sensorlink::Order::kOld) {
+    if (s.refused < UINT16_MAX) s.refused++;
+    return;
+  }
+  s.rssiDbm = radio.getRSSI();
+  s.snrDb = radio.getSNR();
+  const bool isNew = order == sensorlink::Order::kNew;
+  bool changed = false;
+  if (isNew) {
+    // A sensor that was asked to move restarts to do so. If it reports here after that restart, it
+    // came back, so it is not sent away again.
+    if (s.askedLorawan && (report.sequence >> 16) != s.askedInRestart) s.wantLorawan = s.askedLorawan = false;
+    if (report.settings.count) changed = s.learn(report.settings);
+    if (s.saved.wanted.count && s.settingsSent < UINT8_MAX) s.settingsSent++;
+  }
+  // Answered before anything slow. The sensor repeats a report whose answer it missed: it is
+  // answered again, but counted once.
+  answer(s, report);
+  if (!isNew) return;
+
+  sensors.accept(place, report.sequence);
+  s.latest = report;
+  s.heard = true;
+  if (s.chooseMain() || changed) sensors.save(place);
+  s.heardAt = millis();
+  s.refused = 0;
+  s.remember();
+  sendToBoodskap(place);
+  Serial.printf("%s #%lu %s\n", s.saved.name, static_cast<unsigned long>(report.sequence), messageFor(s).c_str());
+  draw();
+}
+
+void handlePacket() {
+  packetWaiting = false;
+  uint8_t data[sensorlink::kMaxReportSize];
+  const size_t size = radio.getPacketLength();
+  sensorlink::Report report;
+  if (size > 0 && size <= sizeof(data) && radio.readData(data, size) == RADIOLIB_ERR_NONE && sensorlink::decode(data, size, LINK_KEY, report)) handleReport(report);
+  packetWaiting = false;  // sending the answer also raises the interrupt
+  radio.startReceive();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(OLED_POWER_PIN, OUTPUT);
+  digitalWrite(OLED_POWER_PIN, LOW);  // LOW switches the display on
+  delay(50);
+  display.begin();
+  loadSettings();
+  sensors.begin();
+
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_AP_STA);
+  makeApPassword();
+  WiFi.softAP(AP_NAME, settings.apPass.c_str());
+  WiFi.setAutoReconnect(true);
+  if (!settings.homeSsid.isEmpty()) WiFi.begin(settings.homeSsid.c_str(), settings.homePass.c_str());
+  configTime(0, 0, "pool.ntp.org", "time.google.com");  // the date is needed to check who Boodskap's server is
+  boodskap.begin();
+
+  server.on("/", HTTP_GET, []() { server.send_P(200, "text/html", WEB_PAGE); });
+  server.on("/api/sensors", HTTP_GET, sendSensors);
+  server.on("/api/sensor", HTTP_POST, saveSensor);
+  server.on("/api/forget", HTTP_POST, forgetSensor);
+  server.on("/api/receiver", HTTP_POST, saveReceiver);
+  const char* wanted[] = {"X-Receiver"};
+  server.collectHeaders(wanted, 1);
+  server.begin();
+
+  SPI.begin(LORA_SCK_PIN, LORA_MISO_PIN, LORA_MOSI_PIN, LORA_CS_PIN);
+  ConfigLoRa_t lora;
+  lora.frequency = LORA_HZ;
+  lora.bandwidth = LORA_BANDWIDTH_HZ;
+  lora.spreadingFactor = LORA_SPREADING;
+  lora.codingRate = LORA_CODING;
+  lora.syncWord = LORA_SYNC;
+  lora.preambleLength = LORA_PREAMBLE;
+  lora.power = ANSWER_POWER_DBM;
+  radio.tcxoVoltage = RadioLibTCXOVoltage_t::Voltage1V8;
+  const int state = radio.begin(lora);
+  radioReady = state == RADIOLIB_ERR_NONE;
+  if (radioReady) {
+    radio.setDio2AsRfSwitch(true);
+    radio.setCRC(2);
+    radio.setRxBoostedGainMode(true);
+    radio.setIrqAction(onPacket);
+    radio.startReceive();
+  } else {
+    Serial.printf("Radio not found, error %d\n", state);
+  }
+  draw();
+}
+
+void loop() {
+  if (packetWaiting) handlePacket();
+  server.handleClient();
+
+  static bool wasPressed = false;
+  static uint32_t changedAt = 0;
+  const bool pressed = digitalRead(BUTTON_PIN) == LOW;
+  if (pressed != wasPressed && millis() - changedAt > 40) {
+    changedAt = millis();
+    wasPressed = pressed;
+    if (pressed) {
+      nextScreen(true);
+      screenChangedAt = millis();
+      holdScreenMs = 60000;
+      draw();
+    }
+  }
+
+  static uint32_t drawnAt = 0;
+  if (sensors.count() > 0 && millis() - screenChangedAt > holdScreenMs) {
+    // Left alone, the display goes round the sensors.
+    nextScreen(false);
+    screenChangedAt = millis();
+    holdScreenMs = 6000;
+    drawnAt = 0;
+  }
+  if (millis() - drawnAt > 5000) {
+    drawnAt = millis();
+    draw();
+  }
+  delay(2);
+}

@@ -1,0 +1,110 @@
+// Payload formatter for every sensor that speaks sensor_link.h, for The Things Stack and
+// ChirpStack 4.
+// The Things Stack: End device > Payload formatters > Custom JavaScript formatter, for both
+// uplink and downlink. ChirpStack: Device profile > Codec > JavaScript functions.
+//
+// Settings can be sent to a sensor as JSON, one or more at a time:
+//   {"period_minutes": 15}
+//   {"empty_mm": 1300, "full_mm": 300}     or any other setting the sensor has
+//   {"link": "receiver"}                   go back to the home receiver
+
+// The same codes as in sensor_link.h: name, suffix, decimals, and whether it is a yes or no
+var VALUES = {
+  1: ["distance", "_mm", 0], 2: ["level", "_percent", 1], 3: ["volume", "_litres", 0], 4: ["temperature", "_c", 1],
+  5: ["humidity", "_percent", 1], 6: ["air_pressure", "_hpa", 1], 7: ["weight", "_kg", 3], 8: ["voltage", "_mv", 0],
+  9: ["current", "_ma", 0], 10: ["power", "_w", 1], 11: ["energy", "_kwh", 3], 12: ["flow", "_lpm", 2], 13: ["count", "", 0],
+  14: ["open", "", 0, true], 15: ["leak", "", 0, true], 16: ["motion", "", 0, true], 17: ["running", "", 0, true],
+  18: ["light", "_lux", 0], 19: ["co2", "_ppm", 0], 20: ["pm2_5", "", 1], 21: ["soil_moisture", "_percent", 1], 22: ["ph", "", 2],
+  23: ["dissolved_solids", "_ppm", 0], 24: ["rain", "_mm", 1], 25: ["liquid_pressure", "_kpa", 1]
+};
+var SETTINGS = {
+  period_s: [1, 60, 43200], empty_mm: [2, 31, 10000], full_mm: [3, 30, 9999], capacity_litres: [4, 1, 1000000],
+  offset: [5, -1000000, 1000000], scale_per_mille: [6, 1, 1000000], threshold: [7, -1000000, 1000000]
+};
+
+// Reads a code and its value, 7 bits at a time, from b at position i. Returns null if it is cut off.
+function readItem(b, i) {
+  var code = b[i++];
+  var v = 0;
+  for (var k = 1; ; k *= 128) {
+    if (i >= b.length || k > 268435456) return null;
+    v += (b[i] & 127) * k;
+    if (b[i++] < 128) break;
+  }
+  return { code: code, value: v % 2 === 1 ? -(v + 1) / 2 : v / 2, next: i };
+}
+
+function writeItem(bytes, code, value) {
+  bytes.push(code);
+  var v = value < 0 ? -value * 2 - 1 : value * 2;
+  while (v >= 128) {
+    bytes.push((v % 128) + 128);
+    v = Math.floor(v / 128);
+  }
+  bytes.push(v);
+}
+
+function decodeUplink(input) {
+  var b = input.bytes;
+  if (b.length < 4 || b[0] !== 1) return { errors: ["Not a message of these sensors"] };
+  var data = {};
+  var seen = {};
+  for (var i = 4; i < b.length; ) {
+    var item = readItem(b, i);
+    if (!item) return { errors: ["The message is cut off"] };
+    i = item.next;
+    var kind = VALUES[item.code] || ["value_" + item.code, "", 0];
+    seen[item.code] = (seen[item.code] || 0) + 1;
+    var name = kind[0] + (seen[item.code] > 1 ? "_" + seen[item.code] : "") + kind[1];
+    data[name] = kind[3] ? item.value !== 0 : item.value / Math.pow(10, kind[2]);
+  }
+  var battery = b[2] + b[3] * 256;
+  if (battery > 0) {
+    data.battery_mv = battery;
+    data.charging = (b[1] & 1) !== 0;
+    data.battery_low = (b[1] & 2) !== 0;
+  }
+  return { data: data };
+}
+
+function encodeDownlink(input) {
+  var links = { receiver: 2, lorawan: 1 };
+  var bytes = [0];
+  var errors = [];
+  for (var name in input.data) {
+    var value = input.data[name];
+    if (name === "link") {
+      if (links[value]) bytes[0] = links[value];
+      else errors.push('link must be "receiver" or "lorawan"');
+      continue;
+    }
+    if (name === "period_minutes") {
+      name = "period_s";
+      value = value * 60;
+    }
+    var kind = SETTINGS[name];
+    value = Number(value);
+    if (!kind) errors.push("There is no setting called " + name);
+    else if (Math.floor(value) !== value || value < kind[1] || value > kind[2]) errors.push(name + " must be a whole number from " + kind[1] + " to " + kind[2]);
+    else writeItem(bytes, kind[0], value);
+  }
+  if (errors.length === 0 && bytes.length === 1 && bytes[0] === 0) errors.push("There is nothing to send");
+  if (errors.length > 0) return { bytes: [], errors: errors };
+  return { bytes: bytes, fPort: 1 };
+}
+
+function decodeDownlink(input) {
+  var b = input.bytes;
+  var data = {};
+  if (b[0] === 1) data.link = "lorawan";
+  if (b[0] === 2) data.link = "receiver";
+  for (var i = 1; i < b.length; ) {
+    var item = readItem(b, i);
+    if (!item) return { errors: ["The message is cut off"] };
+    i = item.next;
+    var name = "setting_" + item.code;
+    for (var known in SETTINGS) if (SETTINGS[known][0] === item.code) name = known;
+    data[name] = item.value;
+  }
+  return { data: data };
+}

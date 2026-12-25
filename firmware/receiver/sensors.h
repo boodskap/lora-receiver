@@ -1,0 +1,179 @@
+// The sensors this receiver knows: what is kept about them, their last report and their history.
+#pragma once
+#include <Arduino.h>
+#include <Preferences.h>
+
+#include "config.h"
+#include "sensor_link.h"
+
+using SettingItems = sensorlink::Items<sensorlink::kMaxSettings>;
+
+// What is kept when the power goes. id 0 means that the place is free.
+struct SavedSensor {
+  uint8_t version;
+  uint16_t id;
+  uint16_t product;
+  uint8_t mainCode;                // the value that the display, the chart and the limits are about
+  char name[33];
+  bool warnBelow, warnAbove;       // on the main value
+  float lowLimit, highLimit;
+  SettingItems wanted;             // settings on their way to the sensor
+};
+constexpr uint8_t SAVED_SENSOR_VERSION = 1;
+constexpr size_t MAX_TOKEN = 256;
+constexpr size_t HISTORY = 144;  // a day of 10-minute reports
+constexpr uint8_t SETTINGS_TRIES = 5;
+
+inline float asNumber(const sensorlink::Item& item) {
+  const sensorlink::ValueKind* k = sensorlink::valueKind(item.code);
+  float v = item.value;
+  for (int d = k ? k->decimals : 0; d > 0; d--) v /= 10;
+  return v;
+}
+
+struct Sensor {
+  SavedSensor saved = {};
+  String thingToken;           // this sensor's Thing token in Boodskap, or empty
+  sensorlink::Report latest;
+  SettingItems settings;       // as the sensor last told them
+  bool heard = false;
+  uint32_t heardAt = 0;
+  float rssiDbm = 0, snrDb = 0;
+  uint32_t lastSequence = 0;   // the newest one accepted, also from before a restart
+  uint32_t savedSequence = 0;
+  uint16_t refused = 0;        // genuine but old messages: a replay, or a sensor that was wiped
+  uint8_t settingsSent = 0;    // reports answered with the wanted settings
+  bool settingsRefused = false;
+  bool wantLorawan = false;    // ask the sensor to move to a LoRaWAN gateway
+  bool askedLorawan = false;
+  uint16_t askedInRestart = 0;
+  float history[HISTORY] = {};
+  size_t historyCount = 0, historyNext = 0;
+
+  bool used() const { return saved.id != 0; }
+  uint32_t ageSeconds() const { return (millis() - heardAt) / 1000; }
+  const sensorlink::Item* mainValue() const { return heard ? latest.values.find(saved.mainCode) : nullptr; }
+  bool isLow() const { return saved.warnBelow && mainValue() && asNumber(*mainValue()) < saved.lowLimit; }
+  bool isHigh() const { return saved.warnAbove && mainValue() && asNumber(*mainValue()) > saved.highLimit; }
+  bool isStale() const {
+    // Until the sensor has told its settings, and while it saves its battery: an hour.
+    uint32_t period = settings.get(sensorlink::kPeriodS, 3600);
+    if ((latest.flags & sensorlink::kBatteryLow) && period < 3600) period = 3600;
+    return heard && ageSeconds() > period * 3 + 60;
+  }
+
+  // The first value of a report is the main one. A sensor leaves it out when it could not measure
+  // it, and then the next best value must not take its place. Returns true if it changed.
+  bool chooseMain() {
+    if (!latest.values.count) return false;
+    const uint8_t first = latest.values.list[0].code;
+    if (first == saved.mainCode || (saved.mainCode && !latest.values.find(saved.mainCode))) return false;
+    saved.mainCode = first;
+    historyCount = historyNext = 0;
+    return true;
+  }
+
+  void remember() {
+    if (!mainValue()) return;
+    history[historyNext] = asNumber(*mainValue());
+    historyNext = (historyNext + 1) % HISTORY;
+    if (historyCount < HISTORY) historyCount++;
+  }
+
+  // The sensor told its settings. Returns true if what is kept changed.
+  bool learn(const SettingItems& told) {
+    settings = told;
+    SettingItems open;
+    for (size_t i = 0; i < saved.wanted.count; i++) {
+      const sensorlink::Item& w = saved.wanted.list[i];
+      const sensorlink::Item* has = told.find(w.code);
+      if (has && has->value != w.value) open.add(w.code, w.value);
+    }
+    // A sensor that keeps saying no is not asked for ever.
+    if (open.count && settingsSent >= SETTINGS_TRIES) {
+      open.count = 0;
+      settingsRefused = true;
+    }
+    const bool changed = open.count != saved.wanted.count;
+    saved.wanted = open;
+    return changed;
+  }
+};
+
+class Sensors {
+ public:
+  void begin() {
+    store_.begin("sensors", false);
+    for (size_t i = 0; i < MAX_SENSORS; i++) {
+      Sensor& s = all_[i];
+      // Asking for a key that is not there writes an error to the log each time.
+      if (!store_.isKey(key("s", i).c_str())) continue;
+      SavedSensor saved;
+      if (store_.getBytes(key("s", i).c_str(), &saved, sizeof(saved)) != sizeof(saved) || saved.version != SAVED_SENSOR_VERSION) continue;
+      saved.name[sizeof(saved.name) - 1] = 0;
+      s.saved = saved;
+      if (store_.isKey(key("t", i).c_str())) s.thingToken = store_.getString(key("t", i).c_str());
+      if (store_.isKey(key("n", i).c_str())) s.lastSequence = s.savedSequence = store_.getULong(key("n", i).c_str());
+    }
+  }
+
+  Sensor& operator[](size_t i) { return all_[i]; }
+
+  int find(uint16_t id) const {
+    for (size_t i = 0; i < MAX_SENSORS; i++) {
+      if (id != 0 && all_[i].saved.id == id) return i;
+    }
+    return -1;
+  }
+
+  size_t count() const {
+    size_t n = 0;
+    for (const Sensor& s : all_) n += s.used();
+    return n;
+  }
+
+  // Makes a place for a sensor heard for the first time. Returns -1 when there is none left.
+  int add(uint16_t id, uint16_t product) {
+    for (size_t i = 0; i < MAX_SENSORS; i++) {
+      if (all_[i].used()) continue;
+      all_[i] = Sensor();
+      SavedSensor& s = all_[i].saved;
+      s.version = SAVED_SENSOR_VERSION;
+      s.id = id;
+      s.product = product;
+      snprintf(s.name, sizeof(s.name), "%s %04X", sensorlink::productName(product), id);
+      save(i);
+      return i;
+    }
+    return -1;
+  }
+
+  bool save(size_t i) { return store_.putBytes(key("s", i).c_str(), &all_[i].saved, sizeof(SavedSensor)) == sizeof(SavedSensor); }
+
+  bool saveToken(size_t i, const String& token) {
+    if (token == all_[i].thingToken) return true;
+    all_[i].thingToken = token;
+    return token.isEmpty() ? store_.remove(key("t", i).c_str()) : store_.putString(key("t", i).c_str(), token) == token.length();
+  }
+
+  void forget(size_t i) {
+    for (const char* what : {"s", "t", "n"}) {
+      if (store_.isKey(key(what, i).c_str())) store_.remove(key(what, i).c_str());
+    }
+    all_[i] = Sensor();
+  }
+
+  // Keeps the newest sequence number, but not every time, to spare the flash.
+  void accept(size_t i, uint32_t sequence) {
+    Sensor& s = all_[i];
+    s.lastSequence = sequence;
+    if (s.savedSequence != 0 && sequence - s.savedSequence < 32) return;
+    s.savedSequence = sequence;
+    store_.putULong(key("n", i).c_str(), sequence);
+  }
+
+ private:
+  static String key(const char* what, size_t i) { return String(what) + i; }
+  Preferences store_;
+  Sensor all_[MAX_SENSORS];
+};
