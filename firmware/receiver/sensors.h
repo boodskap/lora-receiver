@@ -24,6 +24,7 @@ constexpr uint8_t SAVED_SENSOR_VERSION = 1;
 constexpr size_t MAX_TOKEN = 256;
 constexpr size_t HISTORY = 144;  // a day of 10-minute reports
 constexpr uint8_t SETTINGS_TRIES = 5;
+constexpr uint32_t USUAL_PERIOD_S = 3600;  // for a sensor that has not told its settings yet
 
 inline float asNumber(const sensorlink::Item& item) {
   const sensorlink::ValueKind* k = sensorlink::valueKind(item.code);
@@ -46,7 +47,9 @@ struct Sensor {
   uint8_t settingsSent = 0;    // reports answered with the wanted settings
   bool settingsRefused = false;
   bool wantLorawan = false;    // ask the sensor to move to a LoRaWAN gateway
-  bool askedLorawan = false;
+  bool askedLorawan = false;   // kept when the power goes
+  bool keptAsked = false;
+  uint32_t keptPeriodS = 0;    // the time between its reports, from before a restart
   uint16_t askedInRestart = 0;
   float history[HISTORY] = {};
   size_t historyCount = 0, historyNext = 0;
@@ -66,9 +69,31 @@ struct Sensor {
   }
   bool isStale() const {
     // Until the sensor has told its settings, and while it saves its battery: an hour.
-    uint32_t period = settings.get(sensorlink::kPeriodS, 3600);
-    if ((latest.flags & sensorlink::kBatteryLow) && period < 3600) period = 3600;
+    uint32_t period = settings.get(sensorlink::kPeriodS, keptPeriodS ? keptPeriodS : USUAL_PERIOD_S);
+    if ((latest.flags & sensorlink::kBatteryLow) && period < USUAL_PERIOD_S) period = USUAL_PERIOD_S;
     return heard && ageSeconds() > period * 3 + 60;
+  }
+  // Silent for so long that somebody should look at it. A sensor that has not been heard since the
+  // receiver started gets three hours, or more if it reports seldom. Not the ones that were sent to
+  // a LoRaWAN gateway, and not the ones that only speak when somebody uses them.
+  bool isMissing() const {
+    if (!used() || askedLorawan || saved.product == sensorlink::kRangeProduct || saved.product == sensorlink::kPulseProduct) return false;
+    if (heard) return isStale();
+    const uint32_t period = keptPeriodS > USUAL_PERIOD_S ? keptPeriodS : USUAL_PERIOD_S;
+    return esp_timer_get_time() / 1000000 > static_cast<int64_t>(period) * 3 + 60;
+  }
+  // Whether people count on it to call for help or to tell of danger. Its silence beeps as well.
+  bool looksAfterPeople() const {
+    switch (saved.product) {
+      case sensorlink::kGasLeakProduct:
+      case sensorlink::kSmokeProduct:
+      case sensorlink::kCoProduct:
+      case sensorlink::kFallProduct:
+      case sensorlink::kCallProduct:
+      case sensorlink::kLeakProduct:
+      case sensorlink::kFloodProduct: return true;
+      default: return false;
+    }
   }
 
   // The first value of a report is the main one. A sensor leaves it out when it could not measure
@@ -123,6 +148,8 @@ class Sensors {
       s.saved = saved;
       if (store_.isKey(key("t", i).c_str())) s.thingToken = store_.getString(key("t", i).c_str());
       if (store_.isKey(key("n", i).c_str())) s.lastSequence = s.savedSequence = store_.getULong(key("n", i).c_str());
+      if (store_.isKey(key("p", i).c_str())) s.keptPeriodS = store_.getULong(key("p", i).c_str());
+      s.askedLorawan = s.keptAsked = store_.isKey(key("g", i).c_str());
     }
   }
 
@@ -166,7 +193,7 @@ class Sensors {
   }
 
   void forget(size_t i) {
-    for (const char* what : {"s", "t", "n"}) {
+    for (const char* what : {"s", "t", "n", "p", "g"}) {
       if (store_.isKey(key(what, i).c_str())) store_.remove(key(what, i).c_str());
     }
     all_[i] = Sensor();
@@ -179,6 +206,22 @@ class Sensors {
     if (s.savedSequence != 0 && sequence - s.savedSequence < 32) return;
     s.savedSequence = sequence;
     store_.putULong(key("n", i).c_str(), sequence);
+  }
+
+  // Keeps what is needed to notice after a restart that a sensor is silent: how often it reports,
+  // and whether it was sent to a gateway. Writes only what changed.
+  void keepHabits(size_t i) {
+    Sensor& s = all_[i];
+    const uint32_t period = s.settings.get(sensorlink::kPeriodS, s.keptPeriodS);
+    if (period != s.keptPeriodS) {
+      s.keptPeriodS = period;
+      store_.putULong(key("p", i).c_str(), period);
+    }
+    if (s.askedLorawan != s.keptAsked) {
+      s.keptAsked = s.askedLorawan;
+      if (s.askedLorawan) store_.putULong(key("g", i).c_str(), 1);
+      else store_.remove(key("g", i).c_str());
+    }
   }
 
  private:

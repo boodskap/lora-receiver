@@ -8,11 +8,11 @@ int failures = 0;
 #define CHECK(ok) do { if (!(ok)) { std::printf("Line %d failed: %s\n", __LINE__, #ok); failures++; } } while (0)
 
 // Beeps that start within a time
-int beeps(Warner& w, uint32_t troubled, uint32_t from, uint32_t ms) {
+int beeps(Warner& w, uint64_t troubled, uint32_t from, uint32_t ms, bool lightOnly = false) {
   int n = 0;
   bool was = w.buzzer;
   for (uint32_t t = 0; t < ms; t += 5) {
-    w.update(troubled, from + t);
+    w.update(troubled, lightOnly, from + t);
     n += w.buzzer && !was;
     was = w.buzzer;
   }
@@ -31,6 +31,18 @@ int main() {
   CHECK(beeps(w, 2, 150000, 10000) == 0);
   CHECK(beeps(w, 3, 160000, 10000) == 3);             // the first one is in trouble again
   CHECK(beeps(w, 0, 170000, 10000) == 0 && !w.light);
+
+  // Silence has its own bit, 32 places further
+  Warner s;
+  const uint64_t leak = 1, leakSensorSilent = 1ULL << 32;
+  beeps(s, leak, 0, 10000);
+  s.silence();
+  CHECK(beeps(s, leak, 10000, 10000) == 0);
+  CHECK(beeps(s, leak | leakSensorSilent, 20000, 10000) == 3);
+  s.silence();
+  CHECK(beeps(s, leak | leakSensorSilent, 30000, 10000) == 0 && s.light);
+  CHECK(beeps(s, 0, 40000, 10000, true) == 0 && s.light);  // the light alone
+  CHECK(beeps(s, 0, 50000, 10000) == 0 && !s.light);
 
   // Calmer after five minutes, also while the clock starts again after 49 days
   const uint32_t late = 0xFFFFFFFFu - 100000;

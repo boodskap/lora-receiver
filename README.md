@@ -177,6 +177,8 @@ The receiver works without this board. It adds three things: a large button, a b
 
 The same Heltec board plugs onto it, and USB-C still powers everything. The program is the same too: it uses the buzzer and light if they are there. When a sensor reports trouble or passes a limit that you set, the light comes on and the buzzer gives three short beeps every 10 seconds, and after 5 minutes every minute. Any press of the button stops the beeps until another sensor is in trouble.
 
+The light also comes on when a sensor has gone silent for three of its reporting times, or when the receiver's own radio has a fault. A silent gas, smoke, CO, fall, leak or flood sensor or call button beeps too. After a restart, the receiver gives each sensor at least three hours to be heard. Sensors that you moved to a LoRaWAN gateway don't count, nor do the range tester and the pulse monitor, which only speak when you use them. If you put a sensor away, choose **Forget this sensor** on the web page.
+
 | File in [`hardware/pcb`](hardware/pcb) | For |
 |---|---|
 | [`fabrication/receiver_gerbers.zip`](hardware/pcb/fabrication/receiver_gerbers.zip) | The board maker: 2 layers, 1.6 mm, lead-free finish |
@@ -255,6 +257,8 @@ void measure(sensorlink::Report& report, float chipC) {
 D6, D7 and D0 are left for your sensor, and D0 is the only one that can measure a voltage. The radio board has a 10 kΩ resistor from D0 to 3V3 and a button from D0 to GND. To use D0, cut the XIAO's D0 pin so that it does not enter the radio board, and solder your wire to the XIAO. Otherwise voltages on it read wrong, and holding it low costs about 8 mAh a day. An internal pull-up costs nearly as much for as long as a contact is closed, so give a contact that stays closed a pull-up of 1 MΩ or more instead.
 
 A product that must tell something at once, such as a leak, can add `reportNow()`, which is asked every two seconds while the sensor sleeps.
+
+If the program ever hangs, a watchdog starts the sensor again after 15 minutes. Call `stillRunning()` in any loop of your own that can go on for longer. Put your own header files after `sensor_node.h` if they use `millis()`: from there on it wraps evenly, which the board's own does not.
 
 You get the rest from [`sensor_node.h`](examples/new_sensor/sensor_node.h): deep sleep, battery protection, transmit power, settings by radio and over USB, and LoRaWAN with [one payload formatter](protocol/payload_formatter.js) for all products.
 

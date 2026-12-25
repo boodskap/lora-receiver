@@ -10,6 +10,7 @@
 #include <WiFi.h>
 #include <Wire.h>
 #include <esp_random.h>
+#include <esp_task_wdt.h>
 
 #include "boodskap_sender.h"
 #include "config.h"
@@ -42,6 +43,10 @@ struct Settings {
 
 volatile bool packetWaiting = false;
 bool radioReady = false;
+uint32_t radioTriedAt = 0, radioHeardAt = 0;
+constexpr uint32_t RADIO_RETRY_MS = 60 * 1000;       // after a failed start
+constexpr uint32_t RADIO_QUIET_MS = 15 * 60 * 1000;  // nothing heard for so long: start it again, in case it stopped listening
+constexpr uint32_t WATCHDOG_MS = 120 * 1000;         // longer than the slowest web page takes
 constexpr int WIFI_SCREEN = -1;
 int screen = WIFI_SCREEN;       // a place in sensors, or WIFI_SCREEN
 uint32_t screenChangedAt = 0;
@@ -134,7 +139,7 @@ void drawSensor(const Sensor& s) {
 
   const sensorlink::Item* alarm = s.alarm();
   String state;
-  if (!s.heard) state = "Waiting...";
+  if (!s.heard) state = s.isMissing() ? "NO SIGNAL" : "Waiting...";
   else if (s.isStale()) state = "NO SIGNAL";
   else if (alarm) state = sensorlink::valueKind(alarm->code)->label;
   else if (!main) state = "No reading";
@@ -235,7 +240,7 @@ String sensorJson(size_t place) {
            "{\"id\":%u,\"product\":%u,\"mainCode\":%u,\"heard\":%s,\"stale\":%s,\"low\":%s,\"high\":%s,\"ageS\":%lu,\"batteryMv\":%u,\"charging\":%s,\"batteryLow\":%s,"
            "\"rssiDbm\":%d,\"powerDbm\":%d,\"refused\":%u,\"lorawanReady\":%s,\"wantLorawan\":%s,\"askedLorawan\":%s,\"settingsRefused\":%s,"
            "\"tokenSet\":%s,\"cloud\":{\"tried\":%s,\"code\":%d,\"waiting\":%d,\"planLimit\":%s},",
-           s.saved.id, s.saved.product, s.saved.mainCode, yesNo(s.heard), yesNo(s.isStale()), yesNo(s.isLow()), yesNo(s.isHigh()),
+           s.saved.id, s.saved.product, s.saved.mainCode, yesNo(s.heard), yesNo(s.heard ? s.isStale() : s.isMissing()), yesNo(s.isLow()), yesNo(s.isHigh()),
            static_cast<unsigned long>(s.heard ? s.ageSeconds() : 0), r.batteryMv, yesNo(r.flags & sensorlink::kCharging), yesNo(r.flags & sensorlink::kBatteryLow),
            static_cast<int>(s.rssiDbm), r.powerDbm, s.refused, yesNo(r.flags & sensorlink::kLorawanReady), yesNo(s.wantLorawan), yesNo(s.askedLorawan),
            yesNo(s.settingsRefused), yesNo(!s.thingToken.isEmpty()), yesNo(cloud.tried), cloud.code, cloud.waiting, yesNo(cloud.planLimit));
@@ -375,6 +380,7 @@ void saveSensor() {
   s.settingsRefused = false;
   s.wantLorawan = server.arg("link") == "lorawan" && (s.latest.flags & sensorlink::kLorawanReady);
   s.askedLorawan = s.askedLorawan && s.wantLorawan;
+  sensors.keepHabits(place);
   bool kept = sensors.save(place);
   if (server.arg("notoken") == "1") kept = sensors.saveToken(place, "") && kept;
   else if (!token.isEmpty()) kept = sensors.saveToken(place, token) && kept;
@@ -492,6 +498,7 @@ void handleReport(const sensorlink::Report& report) {
   // Answered before anything slow. The sensor repeats a report whose answer it missed: it is
   // answered again, but counted once.
   answer(s, report);
+  sensors.keepHabits(place);
   if (!isNew) return;
 
   sensors.accept(place, report.sequence);
@@ -508,12 +515,42 @@ void handleReport(const sensorlink::Report& report) {
 
 void handlePacket() {
   packetWaiting = false;
+  radioHeardAt = millis();
   uint8_t data[sensorlink::kMaxReportSize];
   const size_t size = radio.getPacketLength();
   sensorlink::Report report;
   if (size > 0 && size <= sizeof(data) && radio.readData(data, size) == RADIOLIB_ERR_NONE && sensorlink::decode(data, size, LINK_KEY, report)) handleReport(report);
   packetWaiting = false;  // sending the answer also raises the interrupt
-  radio.startReceive();
+  radioReady = radio.startReceive() == RADIOLIB_ERR_NONE;
+}
+
+// Starts the radio, or starts it again from the beginning, and listens.
+void startRadio() {
+  radioTriedAt = radioHeardAt = millis();
+  ConfigLoRa_t lora;
+  lora.frequency = LORA_HZ;
+  lora.bandwidth = LORA_BANDWIDTH_HZ;
+  lora.spreadingFactor = LORA_SPREADING;
+  lora.codingRate = LORA_CODING;
+  lora.syncWord = LORA_SYNC;
+  lora.preambleLength = LORA_PREAMBLE;
+  lora.power = ANSWER_POWER_DBM;
+  radio.tcxoVoltage = RadioLibTCXOVoltage_t::Voltage1V8;
+  int state = radio.begin(lora);
+  if (state == RADIOLIB_ERR_NONE) {
+    radio.setDio2AsRfSwitch(true);
+    radio.setCRC(2);
+    radio.setRxBoostedGainMode(true);
+    radio.setIrqAction(onPacket);
+    packetWaiting = false;
+    state = radio.startReceive();
+  }
+  radioReady = state == RADIOLIB_ERR_NONE;
+  if (!radioReady) Serial.printf("Radio fault, error %d\n", state);
+}
+
+void lookAfterRadio() {
+  if (!radioReady ? millis() - radioTriedAt > RADIO_RETRY_MS : !packetWaiting && millis() - radioHeardAt > RADIO_QUIET_MS) startRadio();
 }
 
 void setup() {
@@ -548,42 +585,38 @@ void setup() {
   server.begin();
 
   SPI.begin(LORA_SCK_PIN, LORA_MISO_PIN, LORA_MOSI_PIN, LORA_CS_PIN);
-  ConfigLoRa_t lora;
-  lora.frequency = LORA_HZ;
-  lora.bandwidth = LORA_BANDWIDTH_HZ;
-  lora.spreadingFactor = LORA_SPREADING;
-  lora.codingRate = LORA_CODING;
-  lora.syncWord = LORA_SYNC;
-  lora.preambleLength = LORA_PREAMBLE;
-  lora.power = ANSWER_POWER_DBM;
-  radio.tcxoVoltage = RadioLibTCXOVoltage_t::Voltage1V8;
-  const int state = radio.begin(lora);
-  radioReady = state == RADIOLIB_ERR_NONE;
-  if (radioReady) {
-    radio.setDio2AsRfSwitch(true);
-    radio.setCRC(2);
-    radio.setRxBoostedGainMode(true);
-    radio.setIrqAction(onPacket);
-    radio.startReceive();
-  } else {
-    Serial.printf("Radio not found, error %d\n", state);
-  }
+  startRadio();
   draw();
+
+  // If the loop ever hangs, the chip starts again. Sending to Boodskap has a task of its own and may
+  // take longer.
+  const esp_task_wdt_config_t watchdog = {.timeout_ms = WATCHDOG_MS, .idle_core_mask = 0, .trigger_panic = true};
+  if (esp_task_wdt_reconfigure(&watchdog) != ESP_OK) esp_task_wdt_init(&watchdog);
+  esp_task_wdt_add(nullptr);
 }
 
-// One bit for each sensor in trouble. The last word of a sensor that has gone silent still counts.
-uint32_t troubledSensors() {
+// What to beep about, for the Warner: one bit for each sensor in trouble, and 32 further one for each
+// silent sensor that looks after people. The last word of a sensor that has gone silent still counts.
+// someMissing: any sensor is silent.
+uint64_t troubledSensors(bool& someMissing) {
   static_assert(MAX_SENSORS <= 32, "one bit for each sensor");
-  uint32_t bits = 0;
+  uint64_t bits = 0;
+  someMissing = false;
   for (size_t i = 0; i < MAX_SENSORS; i++) {
     const Sensor& s = sensors[i];
-    if (s.used() && (s.alarm() || s.isLow() || s.isHigh())) bits |= 1UL << i;
+    if (!s.used()) continue;
+    if (s.alarm() || s.isLow() || s.isHigh()) bits |= 1ULL << i;
+    if (!s.isMissing()) continue;
+    someMissing = true;
+    if (s.looksAfterPeople()) bits |= 1ULL << (i + 32);
   }
   return bits;
 }
 
 void loop() {
+  esp_task_wdt_reset();
   if (packetWaiting) handlePacket();
+  lookAfterRadio();
   server.handleClient();
 
   static bool wasPressed = false;
@@ -601,7 +634,9 @@ void loop() {
     }
   }
 
-  warner.update(troubledSensors(), millis());
+  bool someMissing;
+  const uint64_t troubled = troubledSensors(someMissing);
+  warner.update(troubled, someMissing || !radioReady, millis());
   digitalWrite(BUZZER_PIN, warner.buzzer && BEEP_ON_WARNING ? LOW : HIGH);
   digitalWrite(LIGHT_PIN, warner.light ? HIGH : LOW);
 

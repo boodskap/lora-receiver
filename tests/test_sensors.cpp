@@ -63,6 +63,22 @@ int main() {
   fakeMillis() += 1ULL << 32;  // 49.7 days, when millis() starts again
   CHECK(s.isStale());
 
+  // Silence that is worth a warning
+  CHECK(s.isMissing() && !s.looksAfterPeople());
+  s.askedLorawan = true;
+  CHECK(!s.isMissing());
+  s.askedLorawan = false;
+  s.saved.product = kRangeProduct;
+  CHECK(!s.isMissing());
+  s.saved.product = kLeakProduct;
+  CHECK(s.isMissing() && s.looksAfterPeople());
+  s.saved.product = kTankProduct;
+  SettingItems seldom;
+  seldom.add(kPeriodS, 43200);
+  all[b].learn(seldom);
+  all[b].askedLorawan = true;
+  all.keepHabits(b);
+
   // After a power cut everything that matters is still there, and no old message gets in
   all.accept(a, 100); all.accept(a, 110); all.accept(a, 140);
   all.saveToken(a, "token-1");
@@ -72,6 +88,21 @@ int main() {
   again.begin();
   CHECK(again.count() == 2 && !strcmp(again[a].saved.name, "Roof") && again[a].thingToken == "token-1" && again[a].lastSequence == 140);
   CHECK(again[a].saved.mainCode == kLevel && again[b].saved.id == 7 && again[b].thingToken.isEmpty());
+
+  // Not heard since the start: three hours, or three of its long periods, are allowed
+  CHECK(again[b].askedLorawan && again[b].keptPeriodS == 43200);
+  fakeMillis() = 3 * 3600 * 1000;
+  CHECK(!again[a].isMissing());
+  fakeMillis() += 62 * 1000;
+  CHECK(again[a].isMissing() && !again[a].isStale());
+  again[b].askedLorawan = false;
+  again.keepHabits(b);
+  CHECK(!again[b].isMissing());
+  fakeMillis() = 36ULL * 3600 * 1000 + 62 * 1000;
+  CHECK(again[b].isMissing());
+  static Sensors third;
+  third.begin();
+  CHECK(!third[b].askedLorawan);
 
   again.forget(a);
   CHECK(again.count() == 1 && again.find(0x3F2A) == -1);
