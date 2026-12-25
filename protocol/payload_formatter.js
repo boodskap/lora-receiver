@@ -30,7 +30,7 @@ var VALUES = {
   74: ["gas", "_lel_percent", 1], 75: ["gas_leak", "", 0, true], 76: ["smoke", "", 0, true], 77: ["co", "_ppm", 0], 78: ["co_alarm", "", 0, true], 79: ["fallen", "", 0, true], 80: ["pulse", "_bpm", 0], 81: ["oxygen", "_percent", 1], 82: ["breathing", "_per_min", 1], 83: ["in_bed", "", 0, true], 84: ["switched_on", "", 0, true], 85: ["sensor_fault", "", 0, true], 86: ["photos", "", 0]
 };
 var SETTINGS = {
-  period_s: [1, 60, 43200], empty_mm: [2, 31, 10000], full_mm: [3, 30, 9999], capacity_litres: [4, 1, 1000000],
+  period_s: [1, 60, 43200], empty_mm: [2, 31, 100000], full_mm: [3, 30, 99999], capacity_litres: [4, 1, 1000000],
   offset: [5, -1000000, 1000000], scale_per_mille: [6, 1, 1000000], threshold: [7, -1000000, 1000000],
   buzzer: [8, 0, 1], normal_ma: [9, 0, 100000], dry_percent: [10, 10, 95], max_run_min: [11, 1, 1440], dry_mv: [12, 0, 3300],
   wet_mv: [13, 0, 3300], quiet_minutes: [14, 20, 720], run_litres: [15, 10, 100000], empty_weight_g: [16, 1000, 60000],

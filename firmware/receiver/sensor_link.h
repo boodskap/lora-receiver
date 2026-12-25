@@ -141,8 +141,8 @@ struct SettingKind {
 
 static const SettingKind kSettingKinds[] = {
     {1, "period_s", "Time between readings", "s", 60, 43200, 0},
-    {2, "empty_mm", "Sensor to surface when empty", "mm", 31, 10000, 1},
-    {3, "full_mm", "Sensor to surface when full", "mm", 30, 9999, 1},
+    {2, "empty_mm", "Sensor to surface when empty", "mm", 31, 100000, 1},
+    {3, "full_mm", "Sensor to surface when full", "mm", 30, 99999, 1},
     {4, "capacity_litres", "Size", "litres", 1, 1000000, 0},
     {5, "offset", "Added to the reading", "", -1000000, 1000000, 0},
     {6, "scale_per_mille", "Reading multiplied by", "/1000", 1, 1000000, 0},

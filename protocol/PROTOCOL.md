@@ -144,8 +144,8 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | Code | Name | Label | Unit | Range |
 |---|---|---|---|---|
 | 1 | `period_s` | Time between readings | s | 60 to 43200 |
-| 2 | `empty_mm` | Sensor to surface when empty | mm | 31 to 10000 |
-| 3 | `full_mm` | Sensor to surface when full | mm | 30 to 9999 |
+| 2 | `empty_mm` | Sensor to surface when empty | mm | 31 to 100000 |
+| 3 | `full_mm` | Sensor to surface when full | mm | 30 to 99999 |
 | 4 | `capacity_litres` | Size | litres | 1 to 1000000 |
 | 5 | `offset` | Added to the reading |  | -1000000 to 1000000 |
 | 6 | `scale_per_mille` | Reading multiplied by | /1000 | 1 to 1000000 |
