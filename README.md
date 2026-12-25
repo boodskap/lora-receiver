@@ -113,13 +113,15 @@ If the internet is away, the last 8 reports of each sensor wait and are sent whe
 {sensorlink::kOffset, 0},
 
 // new_sensor.ino: set up the pins
-void prepareSensor() { pinMode(D0, INPUT_PULLUP); }
+void prepareSensor() { pinMode(D6, INPUT_PULLUP); }
 
 // and measure
 void measure(sensorlink::Report& report, float chipC) {
-  report.values.add(sensorlink::kOpen, digitalRead(D0) == HIGH);
+  report.values.add(sensorlink::kOpen, digitalRead(D6) == HIGH);
 }
 ```
+
+D6, D7 and D0 are left for your sensor, and D0 is the only one that can measure a voltage. The radio board has a 10 kΩ resistor from D0 to 3V3 and a button from D0 to GND. To use D0, cut the XIAO's D0 pin so that it does not enter the radio board, and solder your wire to the XIAO. Otherwise voltages on it read wrong, and holding it low costs about 8 mAh a day. An internal pull-up costs nearly as much for as long as a contact is closed, so give a contact that stays closed a pull-up of 1 MΩ or more instead.
 
 A product that must tell something at once, such as a leak, can add `reportNow()`, which is asked every two seconds while the sensor sleeps.
 
