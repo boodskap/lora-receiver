@@ -272,6 +272,12 @@ A sensor on another board only has to speak the same [radio protocol](protocol/P
 - **One at a time.** Two sensors that send at the same moment disturb each other. They try again after a random wait, and few sensors with long pauses work best. Range and the number of sensors have not been tested.
 - **Radio rules.** It uses 865.4 MHz, in India's licence-exempt 865 to 868 MHz band. Other countries have other rules. Selling it would need equipment type approval.
 
+## Packaging
+
+![The open box from above, with the LoRa receiver and its parts in their thermocol pockets](docs/images/packaging_open.png)
+
+A snug cardboard box, 145 x 140 x 100 mm inside, with pockets cut from flat thermocol (EPS) sheets. [`packaging`](packaging) has the cutting files, full-size paper patterns and a packing guide. It is a design: nothing has been cut or drop-tested yet.
+
 ## In this repository
 
 | Folder | What is in it |
@@ -282,6 +288,7 @@ A sensor on another board only has to speak the same [radio protocol](protocol/P
 | [`hardware/stl`](hardware/stl) | The printed case, and the deeper one for the circuit board (`receiver_board_*` and `receiver_button`) |
 | [`hardware/pcb`](hardware/pcb) | The optional circuit board: KiCad project, files for the board maker, parts list |
 | [`tests`](tests) | Checks that need no hardware: `tests/run.sh` |
+| [`packaging`](packaging) | Cardboard box and thermocol insert: cutting files, paper patterns and the packing guide, and [common notes](packaging/COMMON.md) for all products |
 
 ## License
 
