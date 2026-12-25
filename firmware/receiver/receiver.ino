@@ -136,6 +136,7 @@ void drawSensor(const Sensor& s) {
   else if (!main) state = "No reading";
   else if (s.isLow()) state = "LOW";
   else if (s.isHigh()) state = "HIGH";
+  else if (s.latest.flags & sensorlink::kBatteryLow) state = "LOW BATTERY";
   else {
     if (s.latest.batteryMv) state = String(s.latest.batteryMv / 1000.0f, 2) + "V ";
     state += s.ageSeconds() < 60 ? String("now") : String(s.ageSeconds() / 60) + "m";

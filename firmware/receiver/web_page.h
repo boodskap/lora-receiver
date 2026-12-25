@@ -80,7 +80,7 @@ if(s.sameAsValue){const b=document.createElement('button');b.type='button';b.cla
 function show(t,d){const c=cards[t.id]||(cards[t.id]=make(t)),{q,f}=c,e=f.elements,m=t.values.find(v=>v.code==t.mainCode),part=m&&m.unit=='%';c.t=t;
 q('h2').textContent=t.name;q('.big').textContent=!m?'–':part?Math.round(m.value)+'%':text(m);q('.big').style.fontSize=m&&text(m).length>7&&!part?'34px':'';
 q('.tank').style.display=part?'':'none';q('.tank i').style.height=(part?Math.max(0,Math.min(100,m.value)):0)+'%';q('.what').textContent=m?m.label:'';
-q('.note').textContent=t.refused>2?'Old messages were refused. If you replaced or wiped this sensor, forget it here.':!t.heard?'':t.stale?(t.askedLorawan?'Moved to the LoRaWAN gateway':'No recent report'+(t.alarm?'. Last heard: '+t.alarm:'')):t.alarm?t.alarm:!m?'It could not measure':t.low?'Low':t.high?'High':'';
+q('.note').textContent=t.refused>2?'Old messages were refused. If you replaced or wiped this sensor, forget it here.':!t.heard?'':t.stale?(t.askedLorawan?'Moved to the LoRaWAN gateway':'No recent report'+(t.alarm?'. Last heard: '+t.alarm:'')):t.alarm?t.alarm:!m?'It could not measure':t.low?'Low':t.high?'High':t.batteryLow?'Battery low. Charge it soon.':'';
 const dl=q('.values');dl.textContent='';t.values.filter(v=>v!==m).forEach(v=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=v.label;b.textContent=text(v);dl.append(a,b)});
 q('.detail').textContent=t.heard?'Heard '+ago(t.ageS)+'.'+(t.batteryMv?' Battery '+(t.batteryMv/1000).toFixed(2)+' V'+(t.charging?', charging':'')+(t.batteryLow?', low':'')+'.':'')+' Signal '+t.rssiDbm+' dBm, sent at '+t.powerDbm+' dBm.':'Not heard since the receiver started.';
 q('.cloud').textContent=cloudText(t,d);

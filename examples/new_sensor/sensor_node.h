@@ -456,10 +456,10 @@ uint32_t earlyUplinkAt = 0;
 
 // Whether an early report may go out now, sleptMs after the last round.
 bool mayReportEarly(uint32_t sleptMs) {
-  // If nobody hears it, try less and less often, and in the end only at the usual times.
-  if (failuresInARow >= 10 || sleptMs < (failuresInARow < 3 ? 5000UL : 60000UL)) return false;
+  // If nobody hears it, try less and less often, to spare the battery.
+  if (sleptMs < (failuresInARow < 3 ? 5000UL : failuresInARow < 10 ? 60000UL : 600000UL)) return false;
   if (settings.link != kLorawan) return true;
-  if (!lorawan.isActivated()) return false;
+  if (!lorawan.isActivated()) return sleptMs >= 600000UL;
   if (lorawan.timeUntilUplink() == 0) return true;
   while (earlyUplinks < MOST_EARLY_UPLINKS && millis() - earlyUplinkAt >= 3600000UL) {
     earlyUplinks++;
