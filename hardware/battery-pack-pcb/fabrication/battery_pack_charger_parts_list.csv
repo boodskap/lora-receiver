@@ -1,0 +1,16 @@
+Comment,Designator,Footprint,Manufacturer part or type,Description,Qty,LCSC part (choose and check),Fitted by
+10uF,C1,C_0805_2012Metric,10uF X5R 16 V 0805,"Ceramic capacitor 10uF, X5R 16 V, 0805",1,,board maker or by hand
+10uF,C2,C_0805_2012Metric,10uF X5R 10 V 0805,"Ceramic capacitor 10uF, X5R 10 V, 0805",1,,board maker or by hand
+100nF,C3,C_0603_1608Metric,100nF X7R 16 V 0603,"Ceramic capacitor 100nF, X7R 16 V, 0603",1,,board maker or by hand
+red,D1,LED_0603_1608Metric,Red LED 0603,"Light, red: charging",1,,board maker or by hand
+green,D2,LED_0603_1608Metric,Green LED 0603,"Light, green: full",1,,board maker or by hand
+USB-C,J1,USB_C_Socket_6P_HRO_TYPE-C-31-M-17,Korean Hroparts TYPE-C-31-M-17,"USB-C socket for power only, 6 contacts",1,,board maker or by hand
+AO3400A,"Q1,Q2",SOT-23,AO3400A,"N-channel MOSFET 30 V, SOT-23",2,,board maker or by hand
+5.1k,"R1,R2",R_0603_1608Metric,5.1k 1% 0603,"Resistor 5.1k, 0603",2,,board maker or by hand
+2k,R3,R_0603_1608Metric,2k 1% 0603,"Resistor 2k, 0603",1,,board maker or by hand
+7.5k,R4,R_0603_1608Metric,7.5k 1% 0603,"Resistor 7.5k, 0603",1,,board maker or by hand
+1.2k,R5,R_0603_1608Metric,1.2k 1% 0603,"Resistor 1.2k, 0603",1,,board maker or by hand
+1k,"R6,R7,R9",R_0603_1608Metric,1k 1% 0603,"Resistor 1k, 0603",3,,board maker or by hand
+100,R8,R_0603_1608Metric,100 1% 0603,"Resistor 100, 0603",1,,board maker or by hand
+TP4056,U1,SOIC-8-1EP_3.9x4.9mm_EP2.41x3.3mm_Vias0.3mm,TP4056 (ESOP-8),"Charger for one lithium cell, 4.2 V, ESOP-8",1,,board maker or by hand
+DW01A,U2,SOT-23-6,DW01A,"Protection chip for one lithium cell, SOT-23-6",1,,board maker or by hand

@@ -287,6 +287,7 @@ A snug cardboard box, 145 x 140 x 100 mm inside, with pockets cut from flat ther
 | [`examples/new_sensor`](examples/new_sensor) | Starting point for a new sensor |
 | [`hardware/stl`](hardware/stl) | The printed case, and the deeper one for the circuit board (`receiver_board_*` and `receiver_button`) |
 | [`hardware/pcb`](hardware/pcb) | The optional circuit board: KiCad project, files for the board maker, parts list |
+| [`hardware/battery-pack-pcb`](hardware/battery-pack-pcb) | A charger board with a temperature sensor for the battery pack of the indoor sensors. Not made or tested |
 | [`tests`](tests) | Checks that need no hardware: `tests/run.sh` |
 | [`packaging`](packaging) | Cardboard box and thermocol insert: cutting files, paper patterns and the packing guide, and [common notes](packaging/COMMON.md) for all products |
 

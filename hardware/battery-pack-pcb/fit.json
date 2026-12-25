@@ -1,0 +1,6 @@
+{
+ "case": "indoor_housing.step",
+ "z": 0,
+ "place": {"at": [-28, 16.4, 20.8], "x": [-1, 0, 0], "y": [0, 1, 0], "up": [0, 0, -1]},
+ "ignore": ["USB-C charger board"]
+}
