@@ -138,6 +138,7 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 84 | `switched_on` | Switched on | yes or no |  |
 | 85 | `sensor_fault` | Sensor needs checking | yes or no, a yes is an alarm |  |
 | 86 | `photos` | Photos | number | 1 |
+| 87 | `position_age_min` | Position is from | minutes ago | 1 |
 
 ## Setting codes
 

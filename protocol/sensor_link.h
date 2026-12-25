@@ -118,6 +118,7 @@ static const ValueKind kValueKinds[] = {
     {84, "switched_on", "", "Switched on", "", 0, true, false},
     {85, "sensor_fault", "", "Sensor needs checking", "", 0, true, true},
     {86, "photos", "", "Photos", "", 0, false, false},
+    {87, "position_age", "_min", "Position is from", "minutes ago", 0, false, false},
 };
 enum ValueCode : uint8_t {
   kDistance = 1, kLevel, kVolume, kTemperature, kHumidity, kAirPressure, kWeight, kVoltage, kCurrent, kPower, kEnergy, kFlow, kCount,
@@ -127,7 +128,7 @@ enum ValueCode : uint8_t {
   kUvIndex, kWindSpeed, kWindGust, kWindDirection, kNoise, kNoisePeak, kLightningDistance, kMainsOn, kPowerCut, kOutageMinutes, kCalled, kFull,
   kFinished, kMissed, kDisturbed, kLeftOpen, kWaterHigh, kWaterLow, kRefill, kMouldRisk, kStuffy, kArrived, kPresence, kVehicle, kHotWater, kWatering,
   kWaterGivenMl, kCooling, kRain24h, kRainRate, kPm1, kPm10, kEnergyToday, kLatitude, kLongitude, kSignalNoise,
-  kGasLel, kGasLeak, kSmoke, kCo, kCoAlarm, kFallen, kPulse, kOxygen, kBreathing, kInBed, kSwitchedOn, kSensorFault, kPhotos,
+  kGasLel, kGasLeak, kSmoke, kCo, kCoAlarm, kFallen, kPulse, kOxygen, kBreathing, kInBed, kSwitchedOn, kSensorFault, kPhotos, kPositionAge,
 };
 
 struct SettingKind {

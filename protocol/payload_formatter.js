@@ -27,7 +27,7 @@ var VALUES = {
   60: ["presence", "", 0, true], 61: ["vehicle", "", 0, true], 62: ["hot_water", "", 0, true], 63: ["watering", "", 0, true],
   64: ["water_given", "_ml", 0], 65: ["cooling", "_c", 1], 66: ["rain_24h", "_mm", 1], 67: ["rain_rate", "_mmh", 1], 68: ["pm1", "", 1],
   69: ["pm10", "", 1], 70: ["energy_today", "_kwh", 3], 71: ["latitude", "", 5], 72: ["longitude", "", 5], 73: ["signal_noise", "_db", 0],
-  74: ["gas", "_lel_percent", 1], 75: ["gas_leak", "", 0, true], 76: ["smoke", "", 0, true], 77: ["co", "_ppm", 0], 78: ["co_alarm", "", 0, true], 79: ["fallen", "", 0, true], 80: ["pulse", "_bpm", 0], 81: ["oxygen", "_percent", 1], 82: ["breathing", "_per_min", 1], 83: ["in_bed", "", 0, true], 84: ["switched_on", "", 0, true], 85: ["sensor_fault", "", 0, true], 86: ["photos", "", 0]
+  74: ["gas", "_lel_percent", 1], 75: ["gas_leak", "", 0, true], 76: ["smoke", "", 0, true], 77: ["co", "_ppm", 0], 78: ["co_alarm", "", 0, true], 79: ["fallen", "", 0, true], 80: ["pulse", "_bpm", 0], 81: ["oxygen", "_percent", 1], 82: ["breathing", "_per_min", 1], 83: ["in_bed", "", 0, true], 84: ["switched_on", "", 0, true], 85: ["sensor_fault", "", 0, true], 86: ["photos", "", 0], 87: ["position_age", "_min", 0]
 };
 var SETTINGS = {
   period_s: [1, 60, 43200], empty_mm: [2, 31, 100000], full_mm: [3, 30, 99999], capacity_litres: [4, 1, 1000000],
