@@ -30,7 +30,7 @@ flowchart LR
 
 ## Sensors that work with it
 
-There are 88. Each has its own repository with the print files, the program and the circuit board. All are prototypes that nobody has built yet.
+There are 90. Each has its own repository with the print files, the program and the circuit board. All are prototypes that nobody has built yet.
 
 ### Water
 
@@ -154,6 +154,15 @@ There are 88. Each has its own repository with the print files, the program and 
 | [Cattle Activity Collar](https://github.com/boodskap/cattle-collar) | How active a cow is, and when it is still for too long | USB rechargeable |
 | [Tyre Pressure Reader](https://github.com/boodskap/tyre-reader) | Tyres losing air, in a vehicle's cab | Vehicle's USB socket |
 | [Vehicle Health Reader](https://github.com/boodskap/vehicle-health) | Fuel, engine temperature and fault codes of a car | Vehicle's USB socket |
+
+### Motor units
+
+The receiver can also [give these orders](#starting-and-stopping-motors). They work bought, rated starters through 24 V control circuits, and an electrician has to fit them. A stop by radio is not an emergency stop.
+
+| Product | What it does | For |
+|---|---|---|
+| [Motor Starter Add-on](https://github.com/boodskap/motor-starter-addon) | Starts and stops a motor through the push-button starter it already has | Any motor with a contactor starter |
+| [Single-phase Pump Starter](https://github.com/boodskap/pump-starter-single-phase) | Starts and stops a water pump, and looks for dry running | 230 V pumps up to about 3 HP |
 
 ### Safety and health
 
@@ -315,7 +324,7 @@ A sensor on another board only has to speak the same [radio protocol](protocol/P
 
 ## Starting and stopping motors
 
-The receiver can also give orders to units that switch something, such as our coming motor control units. On its page, such a unit has a Start and a Stop button, and tells why it refused a start.
+The receiver can also give orders to units that switch something, such as our [motor units](#motor-units). On its page, such a unit has a Start and a Stop button, and tells why it refused a start.
 
 1. Connect the unit by USB and type `key` in the Serial Monitor. It shows its number and its own key.
 2. Join the receiver's Wi-Fi, open its page and enter both under **Add a motor unit or button**.
