@@ -144,7 +144,7 @@ A wireless button for a motor never speaks to the motor unit. It asks the receiv
 
 | The button sends | The receiver |
 |---|---|
-| Tell (0) | Says how the motor is. If its news is older than 2.5 seconds it also asks the motor unit, so that the next question gets a fresh answer |
+| Tell (0) | Says how the motor is. If its news is older than 1.2 seconds it also asks the motor unit, so that the next question gets a fresh answer |
 | Stop (1) | Gives the motor unit a stop, always |
 | Start (2) | Gives it a start, or refuses at once: if the motor unit has gone silent, while a stop is on its way, or if an [automatic rule](#automatic-rules) has reached its stop number. It never keeps a start for later |
 
@@ -154,11 +154,11 @@ A wireless button for a motor never speaks to the motor unit. It asks the receiv
 |---|---|
 | 1, 2, 4 | Running, remote control allowed, tripped, as in a unit's reply |
 | 8 | Known: the motor unit's reports come, so the ones above count |
-| 16 | Heard: the motor unit has spoken in the last 15 seconds, and after the last order |
+| 16 | Heard: the motor unit has spoken in the last 3 seconds, and after the last order |
 | 32 | The motor did not do as it was told |
 | 64 | An order is still on its way to the motor unit |
 
-A motor is proved to run with 1, 8 and 16, and proved to be off with 8 and 16 but not 1, both without 64. Everything else means that nobody knows, and a button has to show that. A motor unit that cannot tell whether its motor runs leaves `running` out of its report, and until it is back in one the receiver takes its state as not known.
+A motor is proved to run with 1, 8 and 16, and proved to be off with 8 and 16 but not 1, both without 64. Everything else means that nobody knows, and a button has to show that. A motor unit that cannot tell whether its motor runs leaves `running` out of its report, and one that reports `running` 0 together with `mains_on` 0 cannot tell either. Until a report says it again, the receiver takes its state as not known.
 
 The reply to "tell" also says why the button's last order came to nothing: one of the numbers above, 7 if somebody else stopped the motor in the meantime, or:
 

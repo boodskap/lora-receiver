@@ -252,6 +252,17 @@ int main() {
     w.report();
     CHECK(is(w.button(kTell), kStateKnown | kStateHeard, kStateRunning));
   }
+  {  // Without its supply the unit's contact reads open, which proves nothing. A running motor counts
+    World w;
+    Report r;
+    r.values.add(kRunning, 0);
+    r.values.add(kMainsOn, 0);
+    w.asks.reported(MOTOR, r, w.now);
+    CHECK(!(w.button(kTell).state & (kStateKnown | kStateHeard)));
+    r.values.list[0].value = 1;
+    w.asks.reported(MOTOR, r, w.now);
+    CHECK(is(w.button(kTell), kStateKnown | kStateHeard | kStateRunning, 0));
+  }
   {  // No motor chosen, and a stop that is still on its way
     World w;
     w.known = false;

@@ -135,6 +135,9 @@ void helpToo() __attribute__((weak));
 #ifndef SLEEP_STEP_MS
 #define SLEEP_STEP_MS 2000  // define it in config.h to look more often, at the cost of battery
 #endif
+#ifndef REPORT_TRIES
+#define REPORT_TRIES 3  // at the home receiver. Fewer if the product can't wait: each may take 4 s
+#endif
 
 // ---------- Pins ----------
 
@@ -339,6 +342,7 @@ bool sendAndWait(sensorlink::Report& report, sensorlink::Answer& answer) {
   uint8_t out[sensorlink::kMaxReportSize], in[sensorlink::kMaxAnswerSize];
   report.powerDbm = powerDbm;
   const size_t size = sensorlink::encode(report, linkKey(), out);
+  radio.standby();  // it sleeps between reports, and asleep it takes no settings
   radio.setOutputPower(powerDbm);
   if (size == 0 || radio.transmit(out, size) != RADIOLIB_ERR_NONE) return false;
   if (radio.receive(in, sizeof(in), ANSWER_WAIT_MS) != RADIOLIB_ERR_NONE) return false;
@@ -351,7 +355,7 @@ bool sendAndWait(sensorlink::Report& report, sensorlink::Answer& answer) {
 
 bool reportToReceiver(sensorlink::Report& report) {
   if (describeNext) report.settings = settings.product;
-  for (int attempt = 0; attempt < 3; attempt++) {
+  for (int attempt = 0; attempt < REPORT_TRIES; attempt++) {
     if (attempt > 0) delay(random(400, 2500));
     sensorlink::Answer answer;
     if (sendAndWait(report, answer)) {

@@ -271,7 +271,9 @@ void followRules() {
     const sensorlink::Item* remote = s.latest.values.find(sensorlink::kRemoteAllowed);
     RuleKeeper::Motor motor;
     motor.fresh = s.heard && !s.isStale();
-    motor.running = !running || running->value;  // not known counts as running: it is not started, but stopped
+    // Not known counts as running: it is not started, but stopped. Without its supply the unit's contact
+    // reads open, whatever the motor does.
+    motor.running = !running || running->value || !s.latest.values.get(sensorlink::kMainsOn, 1);
     motor.trouble = s.alarm() || (remote && !remote->value);
     motor.ordering = orders.status(i).state == OrderStatus::kSending;
     const RuleKeeper::Do what = m.keeper.look(m.rule, motor, millis());
@@ -761,7 +763,8 @@ void handleReport(const sensorlink::Report& report) {
 
 // A wireless button asks how its motor is, or for a start or a stop.
 void handleAsk(size_t button, const sensorlink::UnitOrder& ask) {
-  const int32_t number = ask.with.get(sensorlink::kMotorNumber, 0);
+  // A number that was changed on the page counts at once, not only when the button has fetched it
+  const int32_t number = sensors[button].saved.wanted.get(sensorlink::kMotorNumber, ask.with.get(sensorlink::kMotorNumber, 0));
   int motor = number > 0 && number <= UINT16_MAX ? sensors.find(number) : -1;
   if (motor < 0 || !sensors[motor].takesOrders()) motor = Asks::kNoMotor;
   const bool lately = motor >= 0 && sensors[motor].heard && !sensors[motor].isStale();

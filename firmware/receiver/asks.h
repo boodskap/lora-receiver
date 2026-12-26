@@ -6,17 +6,19 @@
 
 class Asks {
  public:
-  static constexpr uint32_t FRESH_MS = 15 * 1000;     // older news of a motor proves nothing to a button
-  static constexpr uint32_t LOOK_AFTER_MS = 2500;     // older than this: ask the motor unit again
+  static constexpr uint32_t FRESH_MS = 3000;          // older news of a motor proves nothing to a button
+  static constexpr uint32_t LOOK_AFTER_MS = 1200;     // older than this: ask the motor unit again
   static constexpr int kNoMotor = -1;
 
   // ---------- What the motor units say ----------
 
   void reported(size_t motor, const sensorlink::Report& report, uint32_t nowMs) {
     View& v = views_[motor];
-    // A unit that can't tell whether its motor runs leaves that out
-    v.canTell = report.values.find(sensorlink::kRunning) != nullptr;
-    v.state = (report.values.get(sensorlink::kRunning, 0) ? sensorlink::kStateRunning : 0) |
+    // A unit that can't tell whether its motor runs leaves that out. Without its supply its contact
+    // reads open, whatever the motor does.
+    const bool running = report.values.get(sensorlink::kRunning, 0);
+    v.canTell = report.values.find(sensorlink::kRunning) && (running || report.values.get(sensorlink::kMainsOn, 1));
+    v.state = (running ? sensorlink::kStateRunning : 0) |
               (report.values.get(sensorlink::kRemoteAllowed, 0) ? sensorlink::kStateRemote : 0) |
               (report.values.get(sensorlink::kTripped, 0) ? sensorlink::kStateTripped : 0) |
               (report.values.get(sensorlink::kNotObeyed, 0) ? sensorlink::kStateNotObeyed : 0);
