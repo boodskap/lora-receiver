@@ -318,10 +318,12 @@ A sensor on another board only has to speak the same [radio protocol](protocol/P
 The receiver can also give orders to units that switch something, such as our coming motor control units. On its page, such a unit has a Start and a Stop button, and tells why it refused a start.
 
 1. Connect the unit by USB and type `key` in the Serial Monitor. It shows its number and its own key.
-2. Join the receiver's Wi-Fi, open its page and enter both under **Add a motor unit**.
+2. Join the receiver's Wi-Fi, open its page and enter both under **Add a motor unit or button**.
 3. After its next report, press **Start** twice, or **Stop** once.
 
 An order is sent at once, repeated until the unit replies, and given up after 12 seconds for a start or 60 for a stop. Recorded or late starts are refused. [How it works](protocol/PROTOCOL.md#orders-to-motor-units).
+
+A battery-powered wireless button can ask for a start or a stop as well. It is added in the same way, and its setting **Motor number** says which unit it is for. The receiver passes its wish on, asks the motor unit what came of it and tells the button, which then shows whether the motor really runs. A button only counts after the receiver has had a report from it. [How it works](protocol/PROTOCOL.md#buttons).
 
 ### From Boodskap, from anywhere
 

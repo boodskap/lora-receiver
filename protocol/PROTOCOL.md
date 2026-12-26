@@ -59,8 +59,8 @@ Units that start or stop something, such as a motor, have a supply of their own 
 | 4 | Random number of the receiver, new for each order |
 | 1 | 0 tell your state, 1 stop, 2 start |
 | 1 | Who asks: 0 a person at the page, 1 a button, 2 a rule in the receiver, 3 Boodskap |
-| 1 | Number of settings for this start, up to 3 |
-| 2 to 6 each | `speed_set`, `direction_set`. From a button also `motor_number` |
+| 1 | Number of settings that follow, up to 3 |
+| 2 to 6 each | For a start: `speed_set`, `direction_set`. From a [button](#buttons): `motor_number` |
 | 8 | Tag, all 8 bytes of SipHash-2-4 |
 
 **Reply**, from the unit:
@@ -137,6 +137,38 @@ A rule starts a motor when a sensor's reading has come to one number and stops i
 - After a person's stop, on the page, with a button or from Boodskap, the rule waits until a person presses Start or **Continue the automatic rule**. It also remembers this without power.
 - A stop at the motor itself is up to the motor unit: it refuses starts until somebody turns its selector away from Remote and back.
 - It can't be switched on while the receiver uses the published link key, because then anybody could pose as the sensor.
+
+### Buttons
+
+A wireless button for a motor never speaks to the motor unit. It asks the receiver, with the same two messages: it sends an order with its own number, its own key and `motor_number`, and the receiver replies as a unit does. The receiver keeps the tickets for each button, so a recorded press is worthless and a start that somebody holds back dies after 5 seconds.
+
+| The button sends | The receiver |
+|---|---|
+| Tell (0) | Says how the motor is. If its news is older than 2.5 seconds it also asks the motor unit, so that the next question gets a fresh answer |
+| Stop (1) | Gives the motor unit a stop, always |
+| Start (2) | Gives it a start, or refuses at once: if the motor unit has gone silent, while a stop is on its way, or if an [automatic rule](#automatic-rules) has reached its stop number. It never keeps a start for later |
+
+"Taken" only means that the receiver took it. What came of it is in the state that each reply carries, so the button asks on until that proves its wish or says why not:
+
+| State | Meaning |
+|---|---|
+| 1, 2, 4 | Running, remote control allowed, tripped, as in a unit's reply |
+| 8 | Known: the motor unit's reports come, so the ones above count |
+| 16 | Heard: the motor unit has spoken in the last 15 seconds, and after the last order |
+| 32 | The motor did not do as it was told |
+| 64 | An order is still on its way to the motor unit |
+
+A motor is proved to run with 1, 8 and 16, and proved to be off with 8 and 16 but not 1, both without 64. Everything else means that nobody knows, and a button has to show that. A motor unit that cannot tell whether its motor runs leaves `running` out of its report, and until it is back in one the receiver takes its state as not known.
+
+The reply to "tell" also says why the button's last order came to nothing: one of the numbers above, 7 if somebody else stopped the motor in the meantime, or:
+
+| Why | Meaning |
+|---|---|
+| 15 | The receiver knows no motor unit with this `motor_number` |
+| 16 | The motor unit has not been heard lately, so the start is refused |
+| 17 | The motor unit did not answer, so nobody knows what it did |
+
+The receiver believes a button only after a report from it, which says that it is one. A button sends its report like any sensor.
 
 ## Settings
 

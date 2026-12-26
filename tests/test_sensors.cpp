@@ -22,6 +22,20 @@ int main() {
   const int a = all.add(0x3F2A, kTankProduct), b = all.add(7, 999);
   CHECK(!strcmp(all[a].saved.name, "Tank 3F2A") && !strcmp(all[b].saved.name, "Sensor 0007"));
 
+  // A unit with a key turns out to be a button: it takes no orders, and its first name goes along
+  Sensor unit;
+  unit.saved.id = 0xAB1;
+  strcpy(unit.saved.name, "Motor 0AB1");
+  unit.saved.product = kMotorProduct;
+  CHECK(!unit.takesOrders());
+  unit.hasKey = true;
+  CHECK(unit.takesOrders());
+  unit.becomes(kMotorButtonProduct);
+  CHECK(!unit.takesOrders() && !strcmp(unit.saved.name, "Motor button 0AB1"));
+  strcpy(unit.saved.name, "Mine");
+  unit.becomes(kPumpStarterProduct);
+  CHECK(unit.takesOrders() && !strcmp(unit.saved.name, "Mine"));
+
   // The main value stays the same when it could not be measured
   Sensor& s = all[a];
   hear(s, {{kTemperature, 310}});

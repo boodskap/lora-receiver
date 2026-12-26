@@ -12,6 +12,7 @@
 #include <esp_random.h>
 #include <esp_task_wdt.h>
 
+#include "asks.h"
 #include "boodskap_sender.h"
 #include "config.h"
 #include "motors.h"
@@ -38,6 +39,7 @@ Sensors sensors;
 BoodskapSender boodskap;
 Warner warner;
 Orders orders;
+Asks asks;
 Motors motors;
 
 struct Settings {
@@ -90,9 +92,6 @@ bool usesPublicKey() {
   const uint8_t known[16] = {0x31, 0x9C, 0x47, 0xE0, 0x5B, 0x12, 0xAA, 0x6D, 0x84, 0x3F, 0xC1, 0x70, 0x2E, 0xD9, 0x56, 0x0B};
   return memcmp(LINK_KEY, known, sizeof(known)) == 0;
 }
-
-// A unit that switches something. A wireless button has a key of its own too, but takes no orders.
-bool takesOrders(const Sensor& s) { return s.hasKey && s.saved.product != sensorlink::kMotorButtonProduct; }
 
 // ---------- Display ----------
 
@@ -228,7 +227,7 @@ void sendMessage(size_t place, const String& message, const String& done) {
   const Sensor& s = sensors[place];
   const bool on = settings.boodskapOn && s.used() && !s.thingToken.isEmpty();
   boodskap.send({place, on ? settings.spaceAddress : String(), on ? s.thingToken : String(), on ? message : String(),
-                 on && takesOrders(s) && motors[place].cloud != MotorPlace::kNothing, done});
+                 on && s.takesOrders() && motors[place].cloud != MotorPlace::kNothing, done});
 }
 
 void sendToBoodskap(size_t place) { sendMessage(place, sensors[place].heard ? messageFor(sensors[place]) : String(), String()); }
@@ -256,6 +255,7 @@ uint8_t askMotor(size_t place, bool start, uint8_t asker, const sensorlink::Item
     if (m.keeper.enough(m.rule)) return sensorlink::kRuleSaysEnough;
   }
   if (!orders.give(place, start ? sensorlink::kStart : sensorlink::kStop, asker, with, millis(), esp_random())) return sensorlink::kStillStopping;
+  asks.given(place);
   motors.hold(place, !start);  // after a person's stop the rule waits for a person
   if (start) m.keeper.startedByPerson(millis());
   return sensorlink::kNoReason;
@@ -266,7 +266,7 @@ void followRules() {
   for (size_t i = 0; i < MAX_SENSORS; i++) {
     const Sensor& s = sensors[i];
     MotorPlace& m = motors[i];
-    if (!m.rule.on || !takesOrders(s)) continue;
+    if (!m.rule.on || !s.takesOrders()) continue;
     const sensorlink::Item* running = s.latest.values.find(sensorlink::kRunning);
     const sensorlink::Item* remote = s.latest.values.find(sensorlink::kRemoteAllowed);
     RuleKeeper::Motor motor;
@@ -276,6 +276,7 @@ void followRules() {
     motor.ordering = orders.status(i).state == OrderStatus::kSending;
     const RuleKeeper::Do what = m.keeper.look(m.rule, motor, millis());
     if (what == RuleKeeper::kNothing) continue;
+    asks.given(i);
     orders.give(i, what == RuleKeeper::kDoStart ? sensorlink::kStart : sensorlink::kStop, sensorlink::kByRule, {}, millis(), esp_random());
     Serial.printf("%s: the rule says %s\n", s.saved.name, what == RuleKeeper::kDoStart ? "start" : "stop");
   }
@@ -304,7 +305,7 @@ void followCloudOrders() {
     const Sensor& s = sensors[order.place];
     MotorPlace& m = motors[order.place];
     // The page may have changed since it was asked for
-    if (!settings.boodskapOn || !takesOrders(s) || s.thingToken != order.token || m.cloud == MotorPlace::kNothing) continue;
+    if (!settings.boodskapOn || !s.takesOrders() || s.thingToken != order.token || m.cloud == MotorPlace::kNothing) continue;
     const CloudWish& wish = order.command.wish;
     const bool start = wish.what == CloudWish::kStart;
     const uint8_t action = start ? sensorlink::kStart : sensorlink::kStop;
@@ -372,8 +373,8 @@ String sensorJson(size_t place) {
   body += "\"name\":" + jsonText(s.saved.name);
   body += ",\"warnBelow\":" + (s.saved.warnBelow ? String(s.saved.lowLimit, 2) : String("null"));
   body += ",\"warnAbove\":" + (s.saved.warnAbove ? String(s.saved.highLimit, 2) : String("null"));
-  body += ",\"order\":" + (takesOrders(s) ? orderJson(place) : String("null"));
-  body += ",\"rule\":" + (takesOrders(s) ? ruleJson(motors[place].rule) : String("null")) + ",\"cloudOrders\":" + motors[place].cloud;
+  body += ",\"order\":" + (s.takesOrders() ? orderJson(place) : String("null"));
+  body += ",\"rule\":" + (s.takesOrders() ? ruleJson(motors[place].rule) : String("null")) + ",\"cloudOrders\":" + motors[place].cloud;
   body += ",\"values\":[";
   for (size_t i = 0; s.heard && i < r.values.count; i++) {
     const sensorlink::Item& v = r.values.list[i];
@@ -486,7 +487,7 @@ void saveSensor() {
   if (!readLimit(server.arg("below"), next.warnBelow, next.lowLimit) || !readLimit(server.arg("above"), next.warnAbove, next.highLimit)) return refuse("The limits must be numbers.");
 
   int32_t cloud = motors[place].cloud;
-  if (takesOrders(s) && server.hasArg("cloudorders")) {
+  if (s.takesOrders() && server.hasArg("cloudorders")) {
     if (!readWhole(server.arg("cloudorders"), cloud) || cloud < MotorPlace::kNothing || cloud > MotorPlace::kStartAndStop) return refuse("Choose which orders from Boodskap are obeyed.");
     if (cloud && !motors[place].cloud && motors.withCloud() >= Motors::MOST_WITH_CLOUD) return refuse("Boodskap can give orders to four motors of one receiver. More would make it slow.");
   }
@@ -536,6 +537,7 @@ void forgetSensor() {
   }
   sensors.forget(place);
   orders.forget(place);
+  asks.forget(place);
   motors.forget(place);
   sendToBoodskap(place);
   turnedAway = 0;
@@ -544,7 +546,7 @@ void forgetSensor() {
   draw();
 }
 
-// Adds a unit that has a key of its own, such as a motor unit, or gives a known one its new key.
+// Adds a unit that has a key of its own, such as a motor unit or a button, or gives a known one its new key.
 void addUnit() {
   if (!mayChange()) return;
   // The key goes through the air as it is, so only by way of the receiver's own Wi-Fi.
@@ -560,6 +562,7 @@ void addUnit() {
     const String name = sensors[place].saved.name;
     sensors.forget(place);
     orders.forget(place);
+    asks.forget(place);
     motors.forget(place);
     place = sensors.add(id, sensorlink::kMotorProduct);
     if (place >= 0) {
@@ -583,7 +586,7 @@ void giveOrder() {
   const int place = placeFromRequest();
   if (place < 0) return;
   const String action = server.arg("action");
-  if (!takesOrders(sensors[place])) return refuse("This sensor does not take orders.");
+  if (!sensors[place].takesOrders()) return refuse("This sensor does not take orders.");
   if (action != "start" && action != "stop") return refuse("The order must be start or stop.");
   const bool start = action == "start";
   sensorlink::Items<sensorlink::kMaxOrderItems> with;
@@ -604,7 +607,7 @@ void changeRule() {
   if (!mayChange()) return;
   const int place = placeFromRequest();
   if (place < 0) return;
-  if (!takesOrders(sensors[place])) return refuse("This sensor does not take orders.");
+  if (!sensors[place].takesOrders()) return refuse("This sensor does not take orders.");
   MotorPlace& m = motors[place];
   const String action = server.arg("action");
   if (action == "continue") {
@@ -742,9 +745,10 @@ void handleReport(const sensorlink::Report& report) {
   s.latest = report;
   s.heard = true;
   if (s.hasKey && s.saved.product != report.product) {
-    s.saved.product = report.product;
+    s.becomes(report.product);
     changed = true;
   }
+  if (s.takesOrders()) asks.reported(place, report, millis());
   if (s.chooseMain() || changed) sensors.save(place);
   s.heardAtUs = esp_timer_get_time();
   s.refused = 0;
@@ -753,6 +757,23 @@ void handleReport(const sensorlink::Report& report) {
   sendToBoodskap(place);
   Serial.printf("%s #%lu %s\n", s.saved.name, static_cast<unsigned long>(report.sequence), messageFor(s).c_str());
   draw();
+}
+
+// A wireless button asks how its motor is, or for a start or a stop.
+void handleAsk(size_t button, const sensorlink::UnitOrder& ask) {
+  const int32_t number = ask.with.get(sensorlink::kMotorNumber, 0);
+  int motor = number > 0 && number <= UINT16_MAX ? sensors.find(number) : -1;
+  if (motor < 0 || !sensors[motor].takesOrders()) motor = Asks::kNoMotor;
+  const bool lately = motor >= 0 && sensors[motor].heard && !sensors[motor].isStale();
+  const auto give = [](size_t place, uint8_t action) {
+    return askMotor(place, action == sensorlink::kStart, sensorlink::kByButton, sensorlink::Items<sensorlink::kMaxOrderItems>());
+  };
+  const sensorlink::UnitReply reply = asks.take(button, ask, motor, lately, orders, millis(), esp_random(), give);
+  uint8_t out[sensorlink::kReplySize];
+  const size_t size = sensorlink::encode(reply, sensors[button].key, out);
+  delay(40);  // the button needs a moment to start listening
+  radio.transmit(out, size);
+  if (motor >= 0 && asks.wantsNews(motor, millis())) orders.look(motor, esp_random());
 }
 
 void handlePacket() {
@@ -766,8 +787,15 @@ void handlePacket() {
     const bool ownKey = place >= 0 && sensors[place].hasKey;
     sensorlink::Report report;
     sensorlink::UnitReply reply;
+    sensorlink::UnitOrder ask;
     if (sensorlink::decode(data, size, ownKey ? sensors[place].key : LINK_KEY, report)) handleReport(report);
-    else if (ownKey && sensorlink::decode(data, size, sensors[place].key, reply)) orders.replied(place, reply, millis(), esp_random());
+    else if (!ownKey) {}
+    else if (sensors[place].saved.product == sensorlink::kMotorButtonProduct) {
+      if (sensorlink::decode(data, size, sensors[place].key, ask)) handleAsk(place, ask);
+    } else if (sensorlink::decode(data, size, sensors[place].key, reply) && orders.isAwaited(place, reply)) {
+      asks.replied(place, reply, millis());
+      orders.replied(place, reply, millis(), esp_random());
+    }
   }
   packetWaiting = false;  // sending the answer also raises the interrupt
   radioReady = radio.startReceive() == RADIOLIB_ERR_NONE;
@@ -777,6 +805,7 @@ void handlePacket() {
 void sendOrders() {
   size_t place;
   sensorlink::UnitOrder order;
+  asks.tick(millis());
   if (!radioReady || packetWaiting || !orders.due(millis(), esp_random(), place, order)) return;
   order.nodeId = sensors[place].saved.id;
   uint8_t out[sensorlink::kMaxOrderSize];

@@ -36,8 +36,8 @@ button:disabled{opacity:.45;cursor:default}button.plain{background:none;color:va
 <label for="space">Space address</label><input id="space" name="space" type="url" maxlength="200" placeholder="https://" autocomplete="off" spellcheck="false">
 <div class="soft small">Needs the home Wi-Fi. In Boodskap, make one Thing for each sensor and open "Show the code" on its page: the Space address is the same for all of them, and each has its own Thing token. The token goes into that sensor's settings above.</div>
 <button>Save</button><div class="soft" data-said role="status"></div></form>
-<form class="card" id="unit"><details style="border:0;margin:0;padding:0"><summary>Add a motor unit</summary>
-<div class="soft small">A unit that can start and stop something has a key of its own. Connect it by USB, open the serial port and type <b>key</b>. Do this on the receiver's own Wi-Fi.</div>
+<form class="card" id="unit"><details style="border:0;margin:0;padding:0"><summary>Add a motor unit or button</summary>
+<div class="soft small">A unit that can start and stop something, and a wireless button for one, have a key of their own. Connect it by USB, open the serial port and type <b>key</b>. Do this on the receiver's own Wi-Fi.</div>
 <label for="unitid">Number</label><input id="unitid" name="id" type="number" min="1" max="65535" required>
 <label for="unitkey">Key</label><input id="unitkey" name="key" maxlength="60" required autocomplete="off" spellcheck="false">
 <button>Add</button><div class="soft" data-said role="status"></div></details></form></main>

@@ -75,6 +75,15 @@ struct Sensor {
     if ((latest.flags & sensorlink::kBatteryLow) && period < USUAL_PERIOD_S) period = USUAL_PERIOD_S;
     return heard && ageSeconds() > period * 3 + 60;
   }
+  // A motor unit. A button has a key of its own as well, but it gives orders
+  bool takesOrders() const { return hasKey && saved.product != sensorlink::kMotorButtonProduct; }
+  // A unit with a key is added before it is known what it is. Its first name goes along with that.
+  void becomes(uint16_t product) {
+    char first[sizeof(saved.name)];
+    snprintf(first, sizeof(first), "%s %04X", sensorlink::productName(saved.product), saved.id);
+    if (!strcmp(saved.name, first)) snprintf(saved.name, sizeof(saved.name), "%s %04X", sensorlink::productName(product), saved.id);
+    saved.product = product;
+  }
   // Only speaks when somebody uses it, or travels out of reach, so silence means nothing.
   bool comesAndGoes() const {
     switch (saved.product) {
