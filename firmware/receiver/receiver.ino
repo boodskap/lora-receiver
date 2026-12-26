@@ -11,10 +11,12 @@
 #include <Wire.h>
 #include <esp_random.h>
 #include <esp_task_wdt.h>
+#include <nvs_flash.h>
 
 #include "asks.h"
 #include "boodskap_sender.h"
 #include "config.h"
+#include "home_key.h"
 #include "motors.h"
 #include "order_link.h"
 #include "orders.h"
@@ -46,6 +48,8 @@ struct Settings {
   String homeSsid, homePass, apPass;
   bool boodskapOn;
   String spaceAddress;
+  uint8_t homeKey[sensorlink::kKeySize];  // this home's own key, see home_key.h
+  bool homeOnly;                          // take no new sensor that speaks with LINK_KEY
 } settings;
 
 volatile bool packetWaiting = false;
@@ -59,6 +63,7 @@ int screen = WIFI_SCREEN;       // a place in sensors, or WIFI_SCREEN
 uint32_t screenChangedAt = 0;
 uint32_t holdScreenMs = 120000;  // before the display moves on by itself
 uint16_t turnedAway = 0;         // sensors heard when all places were taken
+uint16_t strangerId = 0;         // the last new sensor that was turned away because of its key
 const char* const AP_NAME = "SensorReceiver";
 const char* const WEB_USER = "receiver";
 constexpr uint32_t CLOUD_START_MS = 10 * 1000;  // an older start from Boodskap is refused
@@ -74,6 +79,22 @@ void loadSettings() {
   settings.apPass = store.getString("appass", "");
   settings.boodskapOn = store.getBool("cloud", false);
   settings.spaceAddress = store.getString("space", "");
+  settings.homeOnly = store.getBool("homeonly", false);
+}
+
+bool saveHomeKey(const uint8_t (&key)[sensorlink::kKeySize]) {
+  if (store.putBytes("homekey", key, sizeof(key)) != sizeof(key)) return false;
+  memcpy(settings.homeKey, key, sizeof(key));
+  return true;
+}
+
+// Made at the first start, and like the password only once the radio gives real random numbers.
+void makeHomeKey() {
+  if (store.isKey("homekey") && store.getBytes("homekey", settings.homeKey, sizeof(settings.homeKey)) == sizeof(settings.homeKey)) return;
+  uint8_t key[sensorlink::kKeySize];
+  esp_fill_random(key, sizeof(key));
+  memcpy(settings.homeKey, key, sizeof(key));
+  if (!saveHomeKey(key)) Serial.println("The home key could not be kept in the flash");
 }
 
 void makeApPassword() {
@@ -144,13 +165,13 @@ void drawSensor(const Sensor& s) {
   const sensorlink::Item* second = main && main == s.latest.values.list && s.latest.values.count > 1 ? main + 1 : nullptr;
   // The second value, or what the only one is
   if (second) display.drawUTF8(left, 48, valueText(*second, true).c_str());
-  else if (kind) display.drawUTF8(left, 48, kind->label);
+  else if (kind) display.drawUTF8(left, 48, s.nameOf(main));
 
   const sensorlink::Item* alarm = s.alarm();
   String state;
   if (!s.heard) state = s.isMissing() ? "NO SIGNAL" : "Waiting...";
   else if (s.isStale()) state = "NO SIGNAL";
-  else if (alarm) state = sensorlink::valueKind(alarm->code)->label;
+  else if (alarm) state = s.nameOf(alarm);
   else if (!main) state = "No reading";
   else if (s.isLow()) state = "LOW";
   else if (s.isHigh()) state = "HIGH";
@@ -373,6 +394,7 @@ String sensorJson(size_t place) {
            yesNo(s.settingsRefused), yesNo(!s.thingToken.isEmpty()), yesNo(cloud.tried), cloud.code, cloud.waiting, yesNo(cloud.planLimit));
   String body = part;
   body += "\"name\":" + jsonText(s.saved.name);
+  body += String(",\"key\":\"") + (s.hasKey ? "own" : s.usesHome ? "home" : "shared") + "\",\"fellBack\":" + yesNo(s.fellBack);
   body += ",\"warnBelow\":" + (s.saved.warnBelow ? String(s.saved.lowLimit, 2) : String("null"));
   body += ",\"warnAbove\":" + (s.saved.warnAbove ? String(s.saved.highLimit, 2) : String("null"));
   body += ",\"order\":" + (s.takesOrders() ? orderJson(place) : String("null"));
@@ -382,19 +404,16 @@ String sensorJson(size_t place) {
     const sensorlink::Item& v = r.values.list[i];
     const sensorlink::ValueKind* k = sensorlink::valueKind(v.code);
     if (i) body += ',';
-    body += "{\"code\":" + String(v.code) + ",\"name\":" + jsonText(valueName(r, i)) + ",\"label\":" + jsonText(k ? String(k->label) : String("Value ") + v.code);
+    body += "{\"code\":" + String(v.code) + ",\"name\":" + jsonText(valueName(r, i)) + ",\"label\":" + jsonText(k ? String(s.nameOf(&v)) : String("Value ") + v.code);
     body += ",\"unit\":" + jsonText(k ? k->unit : "") + ",\"value\":" + valueJson(v) + "}";
   }
   const sensorlink::Item* alarm = s.alarm();
-  body += "],\"alarm\":" + (alarm ? jsonText(sensorlink::valueKind(alarm->code)->label) : String("null")) + ",\"settings\":[";
+  body += "],\"alarm\":" + (alarm ? jsonText(s.nameOf(alarm)) : String("null")) + ",\"settings\":[";
   for (size_t i = 0; i < s.settings.count; i++) {
     const sensorlink::Item& item = s.settings.list[i];
-    const sensorlink::SettingKind* k = sensorlink::settingKind(item.code);
     const sensorlink::Item* wanted = s.saved.wanted.find(item.code);
     if (i) body += ',';
-    body += "{\"code\":" + String(item.code) + ",\"label\":" + jsonText(k ? String(k->label) : String("Setting ") + item.code) + ",\"unit\":" + jsonText(k ? k->unit : "");
-    body += ",\"value\":" + String(wanted ? wanted->value : item.value) + ",\"onItsWay\":" + yesNo(wanted);
-    body += ",\"lowest\":" + String(k ? k->lowest : INT32_MIN) + ",\"highest\":" + String(k ? k->highest : INT32_MAX) + ",\"sameAsValue\":" + String(k ? k->sameAsValue : 0) + "}";
+    body += "{\"code\":" + String(item.code) + ",\"value\":" + String(wanted ? wanted->value : item.value) + ",\"onItsWay\":" + yesNo(wanted) + "}";
   }
   body += "],\"history\":[";
   const sensorlink::ValueKind* k = sensorlink::valueKind(s.saved.mainCode);
@@ -405,13 +424,33 @@ String sensorJson(size_t place) {
   return body + "]}";
 }
 
+// What a sensor is and what its settings mean. The page asks once for each sensor.
+void sendGuide() {
+  const int place = sensors.find(static_cast<uint16_t>(server.arg("id").toInt()));
+  if (place < 0) return server.send(404, "text/plain", "This sensor is not known any more.");
+  const Sensor& s = sensors[place];
+  const guide::Product* p = guide::product(s.saved.product);
+  String body = "{\"repository\":" + (p ? jsonText(p->repository) : String("null")) + ",\"first\":" + (p && p->first ? jsonText(p->first) : String("null")) + ",\"settings\":[";
+  for (size_t i = 0; i < s.settings.count; i++) {
+    const uint8_t code = s.settings.list[i].code;
+    const sensorlink::SettingKind* k = sensorlink::settingKind(code);
+    const guide::Setting g = guide::setting(s.saved.product, code);
+    if (i) body += ',';
+    body += "{\"code\":" + String(code) + ",\"name\":" + jsonText(k ? k->name : "") + ",\"label\":" + jsonText(k ? String(g.label) : String("Setting ") + code);
+    body += ",\"unit\":" + jsonText(g.unit) + ",\"per\":" + String(g.per) + ",\"lowest\":" + String(g.lowest) + ",\"highest\":" + String(g.highest);
+    body += ",\"hint\":" + jsonText(g.hint ? g.hint : "") + ",\"choices\":" + jsonText(g.choices ? g.choices : "") + ",\"sameAsValue\":" + String(k ? k->sameAsValue : 0) + "}";
+  }
+  server.send(200, "application/json", body + "]}");
+}
+
 // Sent piece by piece: with many sensors the whole of it would be a large text in memory.
 void sendSensors() {
   server.setContentLength(CONTENT_LENGTH_UNKNOWN);
   String head = "{\"homeWifi\":" + jsonText(settings.homeSsid);
   head += ",\"homeAddress\":" + jsonText(WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : String());
   head += String(",\"boodskapOn\":") + yesNo(settings.boodskapOn) + ",\"spaceAddress\":" + jsonText(settings.spaceAddress);
-  head += String(",\"publicKey\":") + yesNo(usesPublicKey()) + ",\"turnedAway\":" + turnedAway + ",\"sensors\":[";
+  head += String(",\"publicKey\":") + yesNo(usesPublicKey()) + ",\"homeOnly\":" + yesNo(settings.homeOnly) + ",\"stranger\":" + strangerId;
+  head += String(",\"places\":") + MAX_SENSORS + ",\"hasRoom\":" + yesNo(sensors.hasRoom()) + ",\"freeMemory\":" + ESP.getFreeHeap() + ",\"turnedAway\":" + turnedAway + ",\"sensors\":[";
   server.send(200, "application/json", head);
   bool first = true;
   for (size_t i = 0; i < MAX_SENSORS; i++) {
@@ -501,8 +540,13 @@ void saveSensor() {
     const String field = String("setting_") + has.code;
     if (!server.hasArg(field)) continue;
     int32_t value;
-    if (!readWhole(server.arg(field), value) || !sensorlink::settingInRange(has.code, value)) return refuse("One of the sensor's settings is out of range.");
-    if (value != has.value) wanted.add(has.code, value);
+    const guide::Setting g = guide::setting(s.saved.product, has.code);
+    if (!readWhole(server.arg(field), value)) return refuse("The settings must be numbers.");
+    if (value == has.value) continue;
+    if (value < g.lowest || value > g.highest || !sensorlink::settingInRange(has.code, value)) {
+      return server.send(400, "text/plain", String("Out of range: ") + g.label);
+    }
+    wanted.add(has.code, value);
   }
   const auto setTo = [&](uint8_t code) { return wanted.get(code, s.settings.get(code, 0)); };
   if (s.settings.find(sensorlink::kEmptyMm) && s.settings.find(sensorlink::kFullMm) && setTo(sensorlink::kEmptyMm) <= setTo(sensorlink::kFullMm)) {
@@ -583,6 +627,41 @@ void addUnit() {
   server.send(200, "text/plain", "Added. It can be used after its next report.");
 }
 
+// The key of this home: shows it, takes another one, or says whether new sensors need it.
+void changeHomeKey() {
+  if (!mayChange()) return;
+  const String action = server.arg("action");
+  if (action == "only" || action == "any") {
+    if (action == "only" && usesPublicKey()) {
+      for (size_t i = 0; i < MAX_SENSORS; i++) {
+        const Sensor& s = sensors[i];
+        if (s.used() && !s.hasKey && !s.usesHome) return server.send(400, "text/plain", String("First give the home key to ") + s.saved.name + ", or forget it.");
+      }
+    }
+    settings.homeOnly = action == "only";
+    strangerId = 0;
+    store.putBool("homeonly", settings.homeOnly);
+    return server.send(200, "text/plain", settings.homeOnly ? "From now on a new sensor needs the home key." : "New sensors are taken with either key.");
+  }
+  // The key goes through the air as it is, so only by way of the receiver's own Wi-Fi.
+  if (server.client().localIP() != WiFi.softAPIP()) return refuse("For this, join the receiver's own Wi-Fi, SensorReceiver.");
+  if (action == "use") {
+    uint8_t key[sensorlink::kKeySize];
+    if (!sensorlink::parseHex(server.arg("key").c_str(), key, sizeof(key))) return refuse("The key must have 32 digits, from 0 to 9 and A to F.");
+    if (sensors.withHome() > 0) return refuse("Some sensors use the present home key already, and would be lost. Forget them here first.");
+    if (!saveHomeKey(key)) return server.send(500, "text/plain", "The receiver could not keep the key.");
+  } else if (action != "show") {
+    return refuse("Choose what to do.");
+  }
+  String text;
+  for (const uint8_t b : settings.homeKey) {
+    char two[3];
+    snprintf(two, sizeof(two), "%02X", b);
+    text += two;
+  }
+  server.send(200, "text/plain", text);
+}
+
 void giveOrder() {
   if (!mayChange()) return;
   const int place = placeFromRequest();
@@ -634,7 +713,7 @@ void changeRule() {
   if (!readLimit(server.arg("start"), hasStart, next.startAt) || !readLimit(server.arg("stop"), hasStop, next.stopAt) || !hasStart || !hasStop) return refuse("Fill in both numbers.");
   if (!ruleMakesSense(next.startAt, next.stopAt)) return refuse("The two numbers must be different.");
   if (server.arg("agree") != "1") return refuse("Tick that you know that the motor then starts by itself.");
-  if (usesPublicKey()) return refuse("First change LINK_KEY in the receiver and in every sensor. With the published key anybody nearby could pose as this sensor and start the motor.");
+  if (usesPublicKey() && !sensors[source].usesHome) return refuse("First give this sensor the home key, see \"Add a sensor\" below. With the published key anybody nearby could pose as this sensor and start the motor.");
   next.on = true;
   next.source = id;
   next.code = code;
@@ -702,7 +781,7 @@ void answer(Sensor& s, const sensorlink::Report& report) {
   a.settings = s.saved.wanted;
   a.describe = s.settings.count == 0;  // not told since this receiver started
   uint8_t out[sensorlink::kMaxAnswerSize];
-  const size_t size = sensorlink::encode(a, s.hasKey ? s.key : LINK_KEY, out);
+  const size_t size = sensorlink::encode(a, s.hasKey ? s.key : s.usesHome ? settings.homeKey : LINK_KEY, out);
   delay(40);  // the sensor needs a moment to start listening
   radio.transmit(out, size);
   if (s.wantLorawan) {
@@ -711,7 +790,7 @@ void answer(Sensor& s, const sensorlink::Report& report) {
   }
 }
 
-void handleReport(const sensorlink::Report& report) {
+void handleReport(const sensorlink::Report& report, bool withHome) {
   int place = sensors.find(report.nodeId);
   if (place < 0) {
     place = sensors.add(report.nodeId, report.product);
@@ -738,9 +817,16 @@ void handleReport(const sensorlink::Report& report) {
     if (report.settings.count) changed = s.learn(report.settings);
     if (s.saved.wanted.count && s.settingsSent < UINT8_MAX) s.settingsSent++;
   }
+  // From its first message with the home key on, the shared one does not count any more
+  const bool firstWithHome = withHome && !s.usesHome;
+  if (withHome) {
+    s.usesHome = true;
+    s.fellBack = false;
+  }
   // Answered before anything slow. The sensor repeats a report whose answer it missed: it is
   // answered again, but counted once.
   answer(s, report);
+  if (firstWithHome) sensors.saveHome(place);
   sensors.keepHabits(place);
   if (!isNew) return;
 
@@ -792,9 +878,18 @@ void handlePacket() {
     sensorlink::Report report;
     sensorlink::UnitReply reply;
     sensorlink::UnitOrder ask;
-    if (sensorlink::decode(data, size, ownKey ? sensors[place].key : LINK_KEY, report)) handleReport(report);
-    else if (!ownKey) {}
-    else if (sensors[place].saved.product == sensorlink::kMotorButtonProduct) {
+    if (!ownKey) {
+      const LinkKeys keys = {settings.homeKey, LINK_KEY, settings.homeOnly};
+      switch (hearReport(data, size, place < 0 ? nullptr : &sensors[place], keys, report)) {
+        case Heard::kWithHome: handleReport(report, true); break;
+        case Heard::kWithShared: handleReport(report, false); break;
+        case Heard::kFellBack: sensors[place].fellBack = true; break;
+        case Heard::kStranger: strangerId = report.nodeId; break;
+        case Heard::kNothing: break;
+      }
+    } else if (sensorlink::decode(data, size, sensors[place].key, report)) {
+      handleReport(report, false);
+    } else if (sensors[place].saved.product == sensorlink::kMotorButtonProduct) {
       if (sensorlink::decode(data, size, sensors[place].key, ask)) handleAsk(place, ask);
     } else if (sensorlink::decode(data, size, sensors[place].key, reply) && orders.isAwaited(place, reply)) {
       asks.replied(place, reply, millis());
@@ -860,12 +955,16 @@ void setup() {
   delay(50);
   display.begin();
   loadSettings();
+  // Another program may have left something else in this part of the flash
+  const esp_err_t part = nvs_flash_init_partition("sensors");
+  if (part == ESP_ERR_NVS_NO_FREE_PAGES || part == ESP_ERR_NVS_NEW_VERSION_FOUND) nvs_flash_erase_partition("sensors");
   sensors.begin();
   motors.begin();
 
   WiFi.persistent(false);
   WiFi.mode(WIFI_AP_STA);
   makeApPassword();
+  makeHomeKey();
   WiFi.softAP(AP_NAME, settings.apPass.c_str());
   WiFi.setAutoReconnect(true);
   if (!settings.homeSsid.isEmpty()) WiFi.begin(settings.homeSsid.c_str(), settings.homePass.c_str());
@@ -877,6 +976,8 @@ void setup() {
 
   server.on("/", HTTP_GET, []() { server.send_P(200, "text/html", WEB_PAGE); });
   server.on("/api/sensors", HTTP_GET, sendSensors);
+  server.on("/api/guide", HTTP_GET, sendGuide);
+  server.on("/api/homekey", HTTP_POST, changeHomeKey);
   server.on("/api/sensor", HTTP_POST, saveSensor);
   server.on("/api/forget", HTTP_POST, forgetSensor);
   server.on("/api/unit", HTTP_POST, addUnit);
@@ -898,20 +999,20 @@ void setup() {
   esp_task_wdt_add(nullptr);
 }
 
-// What to beep about, for the Warner: one bit for each sensor in trouble, and 32 further one for each
-// silent sensor that looks after people. The last word of a sensor that has gone silent still counts.
+// What to beep about, for the Warner: each sensor in trouble, and each silent sensor that looks after
+// people. The last word of a sensor that has gone silent still counts.
 // someMissing: any sensor is silent.
-uint64_t troubledSensors(bool& someMissing) {
-  static_assert(MAX_SENSORS <= 32, "one bit for each sensor");
-  uint64_t bits = 0;
+Warner::Bits troubledSensors(bool& someMissing) {
+  static_assert(MAX_SENSORS <= 64, "one bit for each sensor");
+  Warner::Bits bits;
   someMissing = false;
   for (size_t i = 0; i < MAX_SENSORS; i++) {
     const Sensor& s = sensors[i];
     if (!s.used()) continue;
-    if (s.alarm() || s.isLow() || s.isHigh()) bits |= 1ULL << i;
+    if (s.alarm() || s.isLow() || s.isHigh()) bits.trouble |= 1ULL << i;
     if (!s.isMissing()) continue;
     someMissing = true;
-    if (s.looksAfterPeople()) bits |= 1ULL << (i + 32);
+    if (s.looksAfterPeople()) bits.silence |= 1ULL << i;
   }
   return bits;
 }
@@ -945,7 +1046,7 @@ void loop() {
   }
 
   bool someMissing;
-  const uint64_t troubled = troubledSensors(someMissing);
+  const Warner::Bits troubled = troubledSensors(someMissing);
   warner.update(troubled, someMissing || !radioReady, millis());
   digitalWrite(BUZZER_PIN, warner.buzzer && BEEP_ON_WARNING ? LOW : HIGH);
   digitalWrite(LIGHT_PIN, warner.light ? HIGH : LOW);

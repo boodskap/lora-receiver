@@ -1,5 +1,6 @@
 // The receiver's memory of its sensors. Runs on a computer: tests/run.sh
 #include <cstdlib>
+#include "../firmware/receiver/home_key.h"
 #include "../firmware/receiver/sensors.h"
 
 using namespace sensorlink;
@@ -125,6 +126,45 @@ int main() {
   CHECK(last.count() == 1 && last.find(7) == b && last.add(9, 1) == a && last[a].thingToken.isEmpty() && last[a].lastSequence == 0);
   for (int id = 100; last.count() < MAX_SENSORS; id++) CHECK(last.add(id, 0) >= 0);
   CHECK(last.add(5000, 0) == -1);
+
+  // The home key. A sensor is taken with the shared key until it speaks with the home key once
+  {
+    static Sensors home;
+    const uint8_t homeKey[16] = {1, 2, 3}, otherKey[16] = {9};
+    const LinkKeys any = {homeKey, LINK_KEY, false}, only = {homeKey, LINK_KEY, true};
+    Report r, got;
+    r.nodeId = 0x77;
+    r.sequence = 65537;
+    r.product = kTankProduct;
+    uint8_t withShared[kMaxReportSize], withHome[kMaxReportSize], withOther[kMaxReportSize];
+    const size_t size = encode(r, LINK_KEY, withShared);
+    encode(r, homeKey, withHome);
+    encode(r, otherKey, withOther);
+    CHECK(hearReport(withShared, size, nullptr, any, got) == Heard::kWithShared && got.nodeId == 0x77);
+    CHECK(hearReport(withShared, size, nullptr, only, got) == Heard::kStranger);
+    CHECK(hearReport(withHome, size, nullptr, only, got) == Heard::kWithHome);
+    CHECK(hearReport(withOther, size, nullptr, any, got) == Heard::kNothing);
+    const int at = home.add(0x77, kTankProduct);
+    CHECK(hearReport(withShared, size, &home[at], only, got) == Heard::kWithShared);  // it was there before
+    CHECK(hearReport(withHome, size, &home[at], any, got) == Heard::kWithHome);
+    CHECK(home.withHome() == 0);
+    home.saveHome(at);
+    CHECK(home.withHome() == 1);
+    CHECK(hearReport(withShared, size, &home[at], any, got) == Heard::kFellBack);
+    static Sensors later;  // after a restart
+    later.begin();
+    CHECK(later.find(0x77) >= 0 && later[later.find(0x77)].usesHome);
+    home.forget(at);
+    CHECK(home.withHome() == 0 && !home[at].usesHome);
+    const int again = home.add(0x77, kTankProduct);
+    CHECK(!home[again].usesHome);
+  }
+  {
+    // Up to the last place
+    static Sensors full;
+    for (size_t i = full.count(); i < MAX_SENSORS; i++) CHECK(full.add(1000 + i, kTankProduct) >= 0);
+    CHECK(MAX_SENSORS == 64 && full.count() == 64 && full.add(5000, kTankProduct) == -1);
+  }
 
   std::printf(failures ? "%d checks failed\n" : "Receiver memory: all checks passed\n", failures);
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

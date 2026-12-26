@@ -7,7 +7,7 @@ static const char WEB_PAGE[] PROGMEM = R"HTML(<!doctype html>
 <title>Sensors</title><style>
 :root{--ink:#17323b;--soft:#5b7078;--water:#2f8fa8;--button:#1f7389;--line:#d5dfe2;--bg:#f4f7f7;--card:#fff;--warn:#a8440f}
 @media(prefers-color-scheme:dark){:root{--ink:#e6eff1;--soft:#9db1b8;--water:#48abc4;--line:#2f434a;--bg:#10191c;--card:#18252a;--warn:#f0a070}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
 main{max-width:1000px;margin:auto;padding:20px 16px 40px}h1{font-size:20px;margin:0 0 14px}h2{font-size:17px;margin:0 0 12px;overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}.grid .card{margin:0}
@@ -21,12 +21,13 @@ label{display:block;margin:12px 0 4px;color:var(--soft);font-size:14px}label.row
 input,select{width:100%;padding:11px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
 button{width:100%;margin-top:16px;padding:13px;font-size:16px;font-weight:600;border:0;border-radius:9px;background:var(--button);color:#fff;cursor:pointer}
 button:disabled{opacity:.45;cursor:default}button.plain{background:none;color:var(--ink);border:1px solid var(--line)}
+.keyline{font:15px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;user-select:all;padding:9px;margin:8px 0 0;border:1px solid var(--line);border-radius:9px;background:var(--bg)}ol{padding-left:22px;margin:10px 0}li{margin:8px 0}a{color:var(--button)}@media(prefers-color-scheme:dark){a{color:var(--water)}}.first{margin:12px 0 0}
 .orders{margin-bottom:12px}.orders div:first-child{display:flex;gap:10px}.orders button{margin:0}button.stop{background:#b3261e}
 .use{width:auto;padding:7px 11px;margin:8px 8px 0 0;font-size:14px}details{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}summary{font-weight:600;cursor:pointer}.card.top{border-color:var(--warn)}
 :focus-visible{outline:3px solid var(--water);outline-offset:2px}
 </style></head><body><main><h1>Sensors</h1>
 <div class="card top" id="alert" hidden></div>
-<div class="card soft" id="empty">Waiting for the first sensor. Each one appears here by itself when it reports.</div>
+<div class="card soft" id="empty">Waiting for the first sensor. Each one appears here by itself when it reports. "Add a sensor" below has the steps.</div>
 <div class="grid" id="sensors"></div>
 <form class="card" id="receiver" style="margin-top:14px"><h2>Receiver</h2>
 <label for="ssid">Home Wi-Fi name</label><input id="ssid" name="ssid" maxlength="32" autocomplete="off">
@@ -36,6 +37,17 @@ button:disabled{opacity:.45;cursor:default}button.plain{background:none;color:va
 <label for="space">Space address</label><input id="space" name="space" type="url" maxlength="200" placeholder="https://" autocomplete="off" spellcheck="false">
 <div class="soft small">Needs the home Wi-Fi. In Boodskap, make one Thing for each sensor and open "Show the code" on its page: the Space address is the same for all of them, and each has its own Thing token. The token goes into that sensor's settings above.</div>
 <button>Save</button><div class="soft" data-said role="status"></div></form>
+<form class="card" id="homekey"><details style="border:0;margin:0;padding:0"><summary>Add a sensor</summary>
+<ol><li>Switch it on near the receiver. It appears on this page by itself, usually within a minute.</li>
+<li>Give it the key of your home, so that nobody else can pose as it. Connect it to a computer by USB, open the Arduino IDE's Serial Monitor, set to "New Line", and send this line:
+<div class="keyline" id="keyline" hidden></div><button type="button" class="use plain" id="showkey">Show the line</button></li>
+<li>Close the Serial Monitor. The sensor starts again and reports with its new key.</li>
+<li>Open its settings on this page. The first line there says what to fill in first.</li></ol>
+<div class="soft small">Keep a copy of the line in a safe place: a new receiver needs it if this one breaks. You can do step 2 for all your sensors in one go, before you put them up. The line also takes the place of the key from another receiver. Motor units and motor buttons are added further down.</div>
+<label class="row"><input type="checkbox" id="homeonly">Take new sensors only with the home key</label>
+<details><summary>Use the key of another receiver</summary><div class="soft small">For a receiver that replaces an old one. Do it before you give the key to any sensor.</div>
+<label for="otherkey">Its home key</label><input id="otherkey" maxlength="60" autocomplete="off" spellcheck="false"><button>Use this key</button></details>
+<div class="soft" data-said role="status"></div></details></form>
 <form class="card" id="unit"><details style="border:0;margin:0;padding:0"><summary>Add a motor unit or button</summary>
 <div class="soft small">A unit that can start and stop something, and a wireless button for one, have a key of their own. Connect it by USB, open the serial port and type <b>key</b>. Do this on the receiver's own Wi-Fi.</div>
 <label for="unitid">Number</label><input id="unitid" name="id" type="number" min="1" max="65535" required>
@@ -50,7 +62,9 @@ button:disabled{opacity:.45;cursor:default}button.plain{background:none;color:va
 <div class="small rulestate"></div><button type="button" class="use plain go" hidden>Continue the automatic rule</button></div>
 <svg viewBox="0 0 300 64" preserveAspectRatio="none" role="img"></svg>
 <div class="soft small chartnote"></div><dl class="values"></dl><div class="soft small detail" style="margin-top:10px"></div><div class="soft small cloud"></div>
-<details><summary>Settings</summary><form>
+<div class="small keynote"></div>
+<details class="setup"><summary>Settings</summary><form>
+<div class="first" hidden></div>
 <label>Name<input name="name" maxlength="32" required></label>
 <div class="own"></div>
 <label><span class="belowlabel"></span><input name="below" type="number" step="any"></label>
@@ -89,7 +103,7 @@ return'Boodskap answered '+c.code+'. '+c.waiting+' waiting.'}
 const text=v=>v.value===true?'Yes':v.value===false?'No':v.value+(v.unit=='%'?'%':v.unit?' '+v.unit:'');
 function make(t){const el=$('card').content.firstElementChild.cloneNode(true),q=s=>el.querySelector(s),f=q('form');
 const c={el,q,f,t};
-f.onsubmit=async e=>{e.preventDefault();const own={id:c.t.id};f.querySelectorAll('.own input').forEach(i=>own[i.name]=Math.round(i.value*i.dataset.factor));
+f.onsubmit=async e=>{e.preventDefault();const own={id:c.t.id};f.querySelectorAll('.own [name]').forEach(i=>own[i.name]=Math.round(i.value*i.dataset.per));
 const[ok,said]=await post('/api/sensor',f,own);q('[data-said]').textContent=said;if(ok){c.filled=false;tick()}};
 let sure=false;q('.forget').onclick=async e=>{if(!sure){sure=true;e.target.textContent='Press again to forget its settings';return}
 const[ok,said]=await post('/api/forget',f,{id:c.t.id});if(ok)tick();else q('[data-said]').textContent=said};
@@ -121,10 +135,17 @@ if(o.state=='sending')return what+' is being sent...';
 if(o.state=='taken')return what+' was taken'+when+'. Whether the motor obeyed is in its next report.';
 if(o.state=='refused')return what+' was refused'+when+'. '+o.why+'.'+(o.waitS?' Possible in '+(o.waitS<90?o.waitS+' s':Math.ceil(o.waitS/60)+' min')+'.':'');
 if(o.state=='no_answer')return o.action=='start'?'No answer to the start'+when+'. It is not sent again. Watch the next report, as it may still have started.':'NO ANSWER TO THE STOP'+when+'. The motor may still be running. Stop it at the motor.';return''}
-// One field for each setting that the sensor says it has
-function fields(c){const own=c.q('.own');own.textContent='';
-c.t.settings.forEach(s=>{const minutes=s.code==1,l=document.createElement('label'),i=document.createElement('input'),k=minutes?60:1;
-l.textContent=s.label+(minutes?' (minutes)':s.unit?' ('+s.unit+')':'');Object.assign(i,{name:'setting_'+s.code,type:'number',required:true,min:Math.ceil(s.lowest/k),max:Math.floor(s.highest/k),value:s.value/k,step:minutes?'any':1});i.dataset.factor=k;l.append(i);own.append(l);
+// One field for each setting that the sensor says it has. What they mean is asked once.
+async function fields(c,kinds){let g;try{const r=await fetch('/api/guide?id='+c.t.id);if(!r.ok)throw 0;g=await r.json()}catch(e){c.kinds='';return}
+if(c.kinds!=kinds)return;const own=c.q('.own'),first=c.q('.first');own.textContent='';
+first.hidden=!g.first&&!g.repository;first.textContent=g.first?g.first+' ':'';
+if(g.repository){const a=document.createElement('a');a.href='https://github.com/boodskap/'+g.repository;a.target='_blank';a.rel='noopener';a.textContent='Guide for this sensor';first.append(a)}
+c.t.settings.forEach(v=>{const s=g.settings.find(s=>s.code==v.code);if(!s)return;const l=document.createElement('label'),k=s.per;let i;
+l.textContent=s.label+(s.unit?' ('+s.unit+')':'');
+if(s.choices){i=document.createElement('select');s.choices.split('|').forEach(x=>{const[n,said]=x.split('=');i.add(new Option(said||n,n))});
+if(![...i.options].some(o=>o.value==v.value))i.add(new Option(v.value,v.value));i.value=v.value}
+else{i=document.createElement('input');Object.assign(i,{type:'number',required:true,min:Math.min(s.lowest,v.value)/k,max:Math.max(s.highest,v.value)/k,step:k==1?1:'any',value:v.value/k})}
+i.name='setting_'+s.code;i.dataset.per=k;l.append(i);if(s.hint){const h=document.createElement('span');h.className='small';h.textContent=s.hint;l.append(h)}own.append(l);
 if(s.sameAsValue){const b=document.createElement('button');b.type='button';b.className='use plain';b.textContent='Use the reading of now';b.onclick=()=>{const v=c.t.values.find(v=>v.code==s.sameAsValue);if(v)i.value=v.value;else c.q('[data-said]').textContent='No reading to use yet.'};own.append(b)}})}
 function show(t,d){const c=cards[t.id]||(cards[t.id]=make(t)),{q,f}=c,e=f.elements,m=t.values.find(v=>v.code==t.mainCode),part=m&&m.unit=='%';c.t=t;
 q('h2').textContent=t.name;q('.big').textContent=!m?'–':part?Math.round(m.value)+'%':text(m);q('.big').style.fontSize=m&&text(m).length>7&&!part?'34px':'';
@@ -143,19 +164,28 @@ const l=e.link.options[1];l.disabled=!t.lorawanReady;const waiting=t.settings.so
 q('.linknote').textContent=t.lorawanReady?'After the switch its reports no longer come here. It returns by itself if it cannot join, and later by a downlink or over USB.':'To use a gateway, first give the sensor its LoRaWAN keys over USB.';
 if(t.settingsRefused)q('[data-said]').textContent='The sensor did not take one of these settings.';else if(waiting){q('[data-said]').textContent='New settings wait for its next report.';c.waited=true}else if(c.waited){q('[data-said]').textContent='The sensor has its new settings.';c.waited=false}
 const kinds=t.settings.map(s=>s.code).join();
-if(!c.filled||c.kinds!=kinds){fields(c);c.kinds=kinds;e.name.value=t.name;e.below.value=t.warnBelow??'';e.above.value=t.warnAbove??'';e.link.value=t.wantLorawan?'lorawan':'receiver';e.token.value='';e.notoken.checked=false;e.cloudorders.value=t.cloudOrders;c.filled=true}
+q('.keynote').textContent=t.fellBack?'Something speaks in its name with the published key, and is not believed. If you wiped this sensor, give it the home key again.':t.key=='shared'&&d.publicKey?'It still has the published key. See "Add a sensor" below.':'';q('.keynote').style.color=t.fellBack?'var(--warn)':'';
+if(!c.filled||c.kinds!=kinds){c.kinds=kinds;fields(c,kinds);e.name.value=t.name;e.below.value=t.warnBelow??'';e.above.value=t.warnAbove??'';e.link.value=t.wantLorawan?'lorawan':'receiver';e.token.value='';e.notoken.checked=false;e.cloudorders.value=t.cloudOrders;c.filled=true}
 const u=m?m.label+(m.unit?' ('+m.unit+')':''):'the main value';q('.belowlabel').textContent='Warn below: '+u+', blank for never';q('.abovelabel').textContent='Warn above: '+u+', blank for never';
 e.token.placeholder=t.tokenSet?'Saved. Blank keeps it.':'';q('.forgettoken').hidden=!t.tokenSet}
 async function tick(){let d;try{d=await(await fetch('/api/sensors')).json()}catch(e){$('alert').hidden=false;$('alert').textContent='The receiver is not answering.';return}
-const a=[];if(d.publicKey)a.push('This receiver still uses the published link key, so anybody can pose as one of your sensors. Change LINK_KEY in the receiver and in every sensor.');
-if(d.turnedAway)a.push('There is no room for another sensor. Forget one that you no longer use.');
+const a=[];const open=d.publicKey?d.sensors.filter(t=>t.key=='shared').length:0;
+if(open)a.push((open==1?'One sensor still has':open+' sensors still have')+' the key that everybody can read on the internet, so anybody nearby could pose as '+(open==1?'it':'them')+'. "Add a sensor" below says how to give '+(open==1?'it':'each')+' the key of your home.');
+if(d.stranger)a.push('A new sensor, number '+d.stranger+', was turned away because it does not have the home key.');
+if(!d.hasRoom)a.push('The receiver was loaded without its partitions.csv, so its memory is too small for many sensors. Load the program again from its own folder.');
+if(d.turnedAway)a.push('All '+d.places+' places are taken. Forget a sensor that you no longer use, or add a second receiver with a home key of its own.');
 $('alert').hidden=!a.length;$('alert').textContent=a.join(' ');
 if(!filled){$('ssid').value=d.homeWifi;$('space').value=d.spaceAddress;$('boodskap').checked=d.boodskapOn;filled=true}
+if(document.activeElement!=$('homeonly'))$('homeonly').checked=d.homeOnly;
 $('home').textContent=d.homeAddress?'Connected. This page is also at http://'+d.homeAddress:d.homeWifi?'Not connected now.':'';
 $('empty').hidden=d.sensors.length>0;
 for(const id in cards)if(!d.sensors.some(t=>t.id==id)){cards[id].el.remove();delete cards[id]}
 all=d.sensors;d.sensors.forEach(t=>show(t,d))}
 $('receiver').onsubmit=async e=>{e.preventDefault();const f=e.target,[ok,said]=await post('/api/receiver',f);f.querySelector('[data-said]').textContent=said;if(ok){$('pass').value='';filled=false;tick()}};
+const keySaid=t=>$('homekey').querySelector(':scope>details>[data-said]').textContent=t,line=k=>{$('keyline').textContent='key '+k;$('keyline').hidden=false;$('showkey').hidden=true};
+$('showkey').onclick=async()=>{const[ok,said]=await post('/api/homekey',null,{action:'show'});if(ok)line(said);else keySaid(said)};
+$('homeonly').onchange=async e=>{const[ok,said]=await post('/api/homekey',null,{action:e.target.checked?'only':'any'});keySaid(said);e.target.blur();if(!ok)e.target.checked=!e.target.checked};
+$('homekey').onsubmit=async e=>{e.preventDefault();const[ok,said]=await post('/api/homekey',null,{action:'use',key:$('otherkey').value});if(ok){line(said);$('otherkey').value=''}keySaid(ok?'The receiver uses this key now.':said)};
 $('unit').onsubmit=async e=>{e.preventDefault();const f=e.target,[ok,said]=await post('/api/unit',f);f.querySelector('[data-said]').textContent=said;if(ok){f.reset();tick()}};
 tick();setInterval(tick,10000);
 </script></body></html>)HTML";

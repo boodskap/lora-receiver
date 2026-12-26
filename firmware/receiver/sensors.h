@@ -5,6 +5,7 @@
 #include <esp_timer.h>
 
 #include "config.h"
+#include "product_guide.h"
 #include "sensor_link.h"
 
 using SettingItems = sensorlink::Items<sensorlink::kMaxSettings>;
@@ -35,6 +36,8 @@ inline float asNumber(const sensorlink::Item& item) {
 
 struct Sensor {
   SavedSensor saved = {};
+  bool usesHome = false;       // it has the home key, and is not believed with another one any more
+  bool fellBack = false;       // since then something spoke in its name with the shared key
   bool hasKey = false;         // it speaks only with its own key, and may be given orders
   uint8_t key[16] = {};
   String thingToken;           // this sensor's Thing token in Boodskap, or empty
@@ -68,6 +71,10 @@ struct Sensor {
       if (k && k->alarm && latest.values.list[i].value) return &latest.values.list[i];
     }
     return nullptr;
+  }
+  // What people call one of its values, or null for none
+  const char* nameOf(const sensorlink::Item* value) const {
+    return value ? guide::reading(saved.product, latest, value - latest.values.list) : nullptr;
   }
   bool isStale() const {
     // Until the sensor has told its settings, and while it saves its battery: an hour.
@@ -160,7 +167,10 @@ struct Sensor {
 class Sensors {
  public:
   void begin() {
-    store_.begin("sensors", false);
+    // A part of the flash of its own, because the usual one is too small for so many. If the program was
+    // loaded without it, the usual one has to do.
+    ownPart_ = store_.begin("sensors", false, "sensors");
+    if (!ownPart_) store_.begin("sensors", false);
     for (size_t i = 0; i < MAX_SENSORS; i++) {
       Sensor& s = all_[i];
       // Asking for a key that is not there writes an error to the log each time.
@@ -173,6 +183,7 @@ class Sensors {
       s.hasKey = store_.isKey(key("k", i).c_str()) && store_.getBytes(key("k", i).c_str(), s.key, sizeof(s.key)) == sizeof(s.key);
       if (store_.isKey(key("n", i).c_str())) s.lastSequence = s.savedSequence = store_.getULong(key("n", i).c_str());
       if (store_.isKey(key("p", i).c_str())) s.keptPeriodS = store_.getULong(key("p", i).c_str());
+      s.usesHome = store_.isKey(key("h", i).c_str());
       s.askedLorawan = s.keptAsked = store_.isKey(key("g", i).c_str());
     }
   }
@@ -185,6 +196,9 @@ class Sensors {
     }
     return -1;
   }
+
+  // Whether the flash has the room for MAX_SENSORS
+  bool hasRoom() const { return ownPart_; }
 
   size_t count() const {
     size_t n = 0;
@@ -216,6 +230,18 @@ class Sensors {
     return token.isEmpty() ? store_.remove(key("t", i).c_str()) : store_.putString(key("t", i).c_str(), token) == token.length();
   }
 
+  // It spoke with the home key. From now on the shared one does not count for it.
+  void saveHome(size_t i) {
+    all_[i].usesHome = true;
+    store_.putULong(key("h", i).c_str(), 1);
+  }
+
+  size_t withHome() const {
+    size_t n = 0;
+    for (const Sensor& s : all_) n += s.used() && s.usesHome;
+    return n;
+  }
+
   // From now on only messages with this key count for this unit.
   bool saveKey(size_t i, const uint8_t (&unitKey)[16]) {
     Sensor& s = all_[i];
@@ -226,7 +252,7 @@ class Sensors {
   }
 
   void forget(size_t i) {
-    for (const char* what : {"s", "t", "n", "p", "g", "k"}) {
+    for (const char* what : {"s", "t", "n", "p", "g", "k", "h"}) {
       if (store_.isKey(key(what, i).c_str())) store_.remove(key(what, i).c_str());
     }
     all_[i] = Sensor();
@@ -260,5 +286,6 @@ class Sensors {
  private:
   static String key(const char* what, size_t i) { return String(what) + i; }
   Preferences store_;
+  bool ownPart_ = false;
   Sensor all_[MAX_SENSORS];
 };

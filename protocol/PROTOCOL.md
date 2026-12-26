@@ -36,7 +36,9 @@ Radio settings: 865.4025 MHz, bandwidth 125 kHz, spreading factor 9, coding rate
 | 2 to 6 each | The settings to change |
 | 4 | Tag |
 
-Numbers go lowest byte first. The **tag** is the lower half of SipHash-2-4 over everything before it, with the 16-byte `LINK_KEY`.
+Numbers go lowest byte first. The **tag** is the lower half of SipHash-2-4 over everything before it, with a 16-byte key.
+
+**Keys.** A sensor starts with the published `LINK_KEY` from its `config.h`. The receiver makes a random key for its home, and a person types it into the sensor over USB, as `key` and 32 hexadecimal digits. The receiver tries both keys and answers with the one that fits. After a sensor has used the home key once, the receiver believes that number only with the home key, until it is forgotten on the page.
 
 A **reading or a setting** is a code of one byte and a whole number. The number is folded, so that small negative ones stay short (0, -1, 1, -2 become 0, 1, 2, 3), and sent 7 bits at a time, lowest first, with the top bit set on all bytes but the last.
 
@@ -46,7 +48,7 @@ A **reading or a setting** is a code of one byte and a whole number. The number 
 
 Units that start or stop something, such as a motor, have a supply of their own and listen all the time, so an order goes out at once instead of waiting for a report. [`order_link.h`](order_link.h) reads and writes these messages and holds the unit's side of the rules. The radio settings are the same.
 
-**A key for each unit.** Such a unit makes a random 16-byte key at its first start and shows it only over USB. It is typed into the receiver's page together with the unit's number. All its messages use this key in place of `LINK_KEY`, its reports too, so neither another sensor nor anybody who knows `LINK_KEY` can speak for it or give it orders.
+**A key for each unit.** Such a unit makes a random 16-byte key at its first start and shows it only over USB. It is typed into the receiver's page together with the unit's number. All its messages use this key, its reports too, so neither another sensor nor anybody who knows `LINK_KEY` or the home key can speak for it or give it orders.
 
 **Order**, from the receiver:
 
@@ -136,7 +138,7 @@ A rule starts a motor when a sensor's reading has come to one number and stops i
 - After a restart of the receiver the sensor gets 30 minutes to report.
 - After a person's stop, on the page, with a button or from Boodskap, the rule waits until a person presses Start or **Continue the automatic rule**. It also remembers this without power.
 - A stop at the motor itself is up to the motor unit: it refuses starts until somebody turns its selector away from Remote and back.
-- It can't be switched on while the receiver uses the published link key, because then anybody could pose as the sensor.
+- It can't be switched on while the sensor still speaks with the published key, because then anybody could pose as the sensor.
 
 ### Buttons
 

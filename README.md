@@ -11,11 +11,11 @@ It does not matter what a sensor measures. Each report says what is in it, so a 
 
 ## What it does
 
-- **Up to 32 sensors.** Each one appears by itself when it first reports.
+- **Up to 64 sensors.** Each one appears by itself when it first reports, with its own name, readings and settings. [Adding one](#adding-a-sensor) needs no change to a program.
 - **Any kind of reading.** Level, temperature, humidity, weight, power, open or closed, leaks and [more](protocol/PROTOCOL.md#readings).
 - **Works without the internet.** The display and the web page need only the receiver's own Wi-Fi.
 - **Sends to Boodskap** if you want it to, with each sensor as its own Thing.
-- **Changes sensors from a distance.** A sensor tells the receiver which settings it has. You change them on the web page, and the sensor takes them with its next report.
+- **Changes sensors from a distance.** A sensor tells the receiver which settings it has. You change them on the web page, in plain words and usual units, and the sensor takes them with its next report. The page also says what to fill in first, and links to the sensor's guide.
 - **Hands over to LoRaWAN.** A sensor that has LoRaWAN keys can be moved to a gateway from the web page.
 
 ![The receiver's web page with two tanks and a cold room, showing example readings](docs/images/web_page.png)
@@ -268,19 +268,31 @@ The program loads from the Arduino IDE over USB-C. **Fit the antenna before you 
 
 1. In Preferences, add this board address: `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
 2. In Boards Manager, install **esp32 by Espressif**. In Library Manager, install **RadioLib 8.0.0**, **U8g2** and **Boodskap**.
-3. Change the 16 numbers of `LINK_KEY` in [`config.h`](firmware/receiver/config.h) to your own, and put the same ones in every sensor. The key in this repository is public, so anybody could pose as your sensor with it. Do not publish yours. This prints a new one, if you have Python:
-   ```sh
-   python3 -c "import secrets; print(', '.join('0x%02X' % b for b in secrets.token_bytes(16)))"
-   ```
-4. Open `firmware/receiver`, choose **Heltec WiFi LoRa 32(V3)**, and upload.
+3. Open `firmware/receiver`, choose **Heltec WiFi LoRa 32(V3)**, and upload. Load it from that folder: its `partitions.csv` makes the room for 64 sensors.
 
 ## Setting it up
 
 1. Join the Wi-Fi network **SensorReceiver** with the password on the receiver's display, and open `http://192.168.4.1`.
-2. Each sensor in range has its own card. Open its settings to give it a name, to change how it works, and to set limits for a warning.
+2. [Add your sensors](#adding-a-sensor).
 3. To see the page from your home network, fill in your home Wi-Fi at the bottom. Changing a setting from there asks for the user name `receiver` and the password on the display. Anybody on your home network can see the readings.
 
 The button on the receiver steps through the sensors and the Wi-Fi details. Left alone, the display goes round the sensors by itself. Other software can read everything as JSON from `/api/sensors`.
+
+### Adding a sensor
+
+1. **Switch it on.** It appears on the page by itself, with the right readings and settings.
+2. **Give it the key of your home.** The receiver makes this key at its first start. On the receiver's own Wi-Fi, open **Add a sensor** on its page and press **Show the line**. Connect the sensor by USB, open the Arduino IDE's Serial Monitor, with line ending "New Line", and send that line. Then close the Serial Monitor. Keep a copy of the line in a safe place: a new receiver needs it if this one ever breaks.
+3. **Open its settings** on the page, give it a name, and fill in what the first line there asks for. You can also set limits for a warning.
+
+Every sensor starts with the key that is published in this repository, so that you can try it at once. Anybody could pose as your sensor with it, and the page reminds you until each one has your home's key. From then on the receiver believes that sensor only with the home key. When all of them have it, tick **Take new sensors only with the home key**.
+
+The line works with sensors that were loaded since 26 December 2026. If an older one answers "Not understood", load its newest program first. If you load many at once, you can instead put a key of your own into `LINK_KEY` in the `config.h` of the receiver and of every sensor.
+
+Motor units and motor buttons make a key of their own, and are [added in another way](#starting-and-stopping-motors).
+
+**More than 64 sensors,** or a place that one receiver can't hear: use a second receiver. Each has its own home key and shows only the sensors that have it, so tick **Take new sensors only with the home key** on both.
+
+### Replacing a sensor
 
 If you replace a sensor or wipe its memory, press **Forget this sensor**. The receiver refuses messages that are older than ones it has seen, so that nobody can record and replay them.
 
@@ -294,7 +306,7 @@ The receiver uses the [Boodskap library for Arduino](https://github.com/boodskap
 
 The card then says whether the last report was accepted. Every reading becomes a Signal, with its unit in its name, such as `level_percent` or `temperature_c`. The receiver adds `signal_dbm`, and for a sensor with a battery `battery_mv`, `charging` and `battery_low`.
 
-If the internet is away, the last 8 reports of each sensor wait and are sent when it is back. They then carry the time they arrive, not the time they were measured. Tokens are never shown again after you save them, and they are cleared if you change the Space address.
+If the internet is away, the last 8 reports of each sensor wait and are sent when it is back. With many sensors the memory may not be enough for that, and then only the newest one of each waits. They then carry the time they arrive, not the time they were measured. Tokens are never shown again after you save them, and they are cleared if you change the Space address.
 
 ## Making a new sensor
 
@@ -351,7 +363,7 @@ Open **Automatic** in the motor's card, choose the sensor and its reading, and g
 - **The motor can then start at any time.** Put a sign at it that says so, and switch off its isolator before anybody works on it.
 - Let the sensor report every 10 minutes or more often, and stop well before the tank is full. The receiver learns of a new level only with each report, and the tank needs an overflow pipe all the same.
 - If the sensor falls silent, the motor stops. After somebody presses Stop, the rule waits until a person starts it again.
-- Every sensor and the receiver need your own `LINK_KEY` first.
+- The sensor needs the [key of your home](#adding-a-sensor) first.
 
 [All the rules in detail](protocol/PROTOCOL.md#automatic-rules)
 
@@ -366,7 +378,7 @@ Open **Automatic** in the motor's card, choose the sensor and its reading, and g
 - **Not a LoRaWAN gateway.** Sensors send to this receiver in their own simple format. For LoRaWAN you need a gateway, such as our [solar one](https://github.com/boodskap/lorawan-gateway), and a network server.
 - **Not an alarm.** Reports can get lost, and a warning only shows on the display and the web page, and beeps if you built the circuit board. Do not rely on it where people could get hurt.
 - **Not secret.** Reports are signed, so they cannot be forged without your key, but anybody in range can read them. LoRaWAN encrypts them.
-- **One at a time.** Two sensors that send at the same moment disturb each other. They try again after a random wait, and few sensors with long pauses work best. Range and the number of sensors have not been tested.
+- **One at a time.** Two sensors that send at the same moment disturb each other. They try again after a random wait, and few sensors with long pauses work best. Range and the number of sensors have not been tested. 64 is what fits in the memory by our count, and `freeMemory` in `/api/sensors` shows what is left on a real board.
 - **Radio rules.** It uses 865.4 MHz, in India's licence-exempt 865 to 868 MHz band. Other countries have other rules. Selling it would need equipment type approval.
 
 ## Packaging

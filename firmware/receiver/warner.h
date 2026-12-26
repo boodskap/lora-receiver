@@ -8,31 +8,38 @@ class Warner {
  public:
   bool buzzer = false, light = false;  // what the pins should do now
 
-  // troubled has one bit for each thing to beep about: a sensor's place for its trouble, and 32
-  // places further for its silence. So a leak that was silenced beeps again when the leak sensor
-  // stops reporting. lightOnly: something else is wrong that is not worth a noise.
-  void update(uint64_t troubled, bool lightOnly, uint32_t nowMs) {
-    const uint64_t before = troubled_;
-    troubled_ = troubled;
-    silenced_ &= troubled;  // trouble that ends and comes back beeps again
-    if (troubled & ~before) startedAt_ = nowMs;
-    light = troubled != 0 || lightOnly;
+  // What to beep about, with one bit for each sensor's place. Trouble and silence are kept apart, so a
+  // leak that was silenced beeps again when the leak sensor stops reporting.
+  struct Bits {
+    uint64_t trouble = 0, silence = 0;
+    bool any() const { return trouble || silence; }
+    Bits without(const Bits& b) const { return {trouble & ~b.trouble, silence & ~b.silence}; }
+    Bits both(const Bits& b) const { return {trouble & b.trouble, silence & b.silence}; }
+  };
+
+  // lightOnly: something else is wrong that is not worth a noise.
+  void update(const Bits& now, bool lightOnly, uint32_t nowMs) {
+    const bool more = now.without(now_).any();
+    now_ = now;
+    silenced_ = silenced_.both(now);  // trouble that ends and comes back beeps again
+    if (more) startedAt_ = nowMs;
+    light = now.any() || lightOnly;
     buzzer = false;
-    if (!(troubled & ~silenced_)) return;
+    if (!now.without(silenced_).any()) return;
     // Three short beeps every 10 seconds, and after 5 minutes every minute
     const uint32_t since = nowMs - startedAt_;
     if (since > LOUD_MS) calm_ = true;
-    if (troubled & ~before) calm_ = false;
+    if (more) calm_ = false;
     const uint32_t part = since % (calm_ ? 60000 : 10000);
     buzzer = part < 900 && part % 300 < 150;
   }
 
   // Until there is other trouble
-  void silence() { silenced_ = troubled_; }
+  void silence() { silenced_ = now_; }
 
  private:
   static constexpr uint32_t LOUD_MS = 5 * 60 * 1000;
-  uint64_t troubled_ = 0, silenced_ = 0;
+  Bits now_, silenced_;
   uint32_t startedAt_ = 0;
   bool calm_ = false;
 };

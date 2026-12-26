@@ -2,7 +2,7 @@
 #include <Arduino.h>
 class Preferences {
  public:
-  bool begin(const char*, bool) { return true; }
+  bool begin(const char*, bool, const char* = nullptr) { return true; }
   bool isKey(const char* k) { return flash().count(k) > 0; }
   size_t putBytes(const char* k, const void* d, size_t n) { flash()[k] = std::string(static_cast<const char*>(d), n); return n; }
   size_t getBytes(const char* k, void* d, size_t n) {

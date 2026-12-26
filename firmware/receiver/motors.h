@@ -20,7 +20,7 @@ class Motors {
   static constexpr size_t MOST_WITH_CLOUD = 4;  // each is asked for every few seconds, one after the other
 
   void begin() {
-    store_.begin("motors", false);
+    if (!store_.begin("motors", false, "sensors")) store_.begin("motors", false);  // see Sensors::begin()
     for (size_t i = 0; i < MAX_SENSORS; i++) {
       MotorPlace& m = all_[i];
       SavedRule rule;
