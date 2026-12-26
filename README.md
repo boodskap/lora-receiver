@@ -30,7 +30,7 @@ flowchart LR
 
 ## Sensors that work with it
 
-There are 90. Each has its own repository with the print files, the program and the circuit board. All are prototypes that nobody has built yet.
+There are 92. Each has its own repository with the print files, the program and the circuit board. All are prototypes that nobody has built yet.
 
 ### Water
 
@@ -157,12 +157,14 @@ There are 90. Each has its own repository with the print files, the program and 
 
 ### Motor units
 
-The receiver can also [give these orders](#starting-and-stopping-motors). They only work bought, rated relays and starters, never the motor's own power, and a licensed electrician has to wire them. A stop by radio is not an emergency stop.
+The receiver can also [give these orders](#starting-and-stopping-motors). The units only work bought, rated relays and starters, never the motor's own power, and a licensed electrician has to wire them. A stop by radio is not an emergency stop.
 
 | Product | What it does | For |
 |---|---|---|
 | [Motor Starter Add-on](https://github.com/boodskap/motor-starter-addon) | Starts and stops a motor through the push-button starter it already has | Any motor with a contactor starter |
 | [Single-phase Pump Starter](https://github.com/boodskap/pump-starter-single-phase) | Starts and stops a water pump, and looks for dry running | 230 V pumps up to about 3 HP |
+| [Three-Phase Motor Starter](https://github.com/boodskap/motor-starter-three-phase) | Starts and stops a motor, and watches all three phases | Three-phase motors of about 1 to 7.5 HP |
+| [Motor Button](https://github.com/boodskap/motor-button) | A battery remote with START and STOP. Its lights show what the motor really does | Any motor that has one of these units |
 
 ### Safety and health
 
@@ -332,7 +334,7 @@ The receiver can also give orders to units that switch something, such as our [m
 
 An order is sent at once, repeated until the unit replies, and given up after 12 seconds for a start or 60 for a stop. Recorded or late starts are refused. [How it works](protocol/PROTOCOL.md#orders-to-motor-units).
 
-A battery-powered wireless button can ask for a start or a stop as well. It is added in the same way, and its setting **Motor number** says which unit it is for. The receiver passes its wish on, asks the motor unit what came of it and tells the button, which then shows whether the motor really runs. A button only counts after the receiver has had a report from it. [How it works](protocol/PROTOCOL.md#buttons).
+A battery-powered [wireless button](https://github.com/boodskap/motor-button) can ask for a start or a stop as well. It is added in the same way, and its setting **Motor number** says which unit it is for. The receiver passes its wish on, asks the motor unit what came of it and tells the button, which then shows whether the motor really runs. A button only counts after the receiver has had a report from it. [How it works](protocol/PROTOCOL.md#buttons).
 
 ### From Boodskap, from anywhere
 
