@@ -240,6 +240,8 @@ The pictures of the board are [at the top of this page](#lora-receiver).
 > [!IMPORTANT]
 > This board has been designed and checked on a computer only. Nobody has made or tested one. Have someone qualified review it before you order it.
 
+**Try the shapes on paper first.** Print the paper templates on A4 at 100 % ("Actual size"): [LoRa Receiver board](hardware/pcb/fabrication/receiver_paper_template.pdf), [Pack charger](hardware/battery-pack-pcb/fabrication/battery_pack_charger_paper_template.pdf), [Radio board](hardware/radio-board-pcb/fabrication/radio_board_paper_template.pdf). Check the rulers, stick each page on card, cut it out and lay it where the board goes. They show the outline, the screw holes and the height, not the circuit.
+
 The same Heltec board plugs onto it, and USB-C still powers everything. The program is the same too: it uses the buzzer and light if they are there. When a sensor reports trouble or passes a limit that you set, the light comes on and the buzzer gives three short beeps every 10 seconds, and after 5 minutes every minute. Any press of the button stops the beeps until another sensor is in trouble.
 
 The light also comes on when a sensor has gone silent for three of its reporting times, or when the receiver's own radio has a fault. A silent gas, smoke, CO, fall, leak or flood sensor or call button beeps too. After a restart, the receiver gives each sensor at least three hours to be heard. Sensors that you moved to a LoRaWAN gateway don't count, nor do the range tester and the pulse monitor, which only speak when you use them. If you put a sensor away, choose **Forget this sensor** on the web page.
