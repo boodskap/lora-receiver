@@ -20,7 +20,7 @@ int main() {
   // Every product has a page to go to, and is in the list once
   for (const ProductKind& p : kProducts) {
     int n = 0;
-    for (const guide::Product& g : guide::kGuides) n += g.code == p.code;
+    for (const guide::Product& g : guide::kGuides) n += g.code == p.code && g.repository;
     CHECK(n == (p.code >= kStarDeltaProduct ? 0 : 1), p.name);  // those have no public repository yet
   }
 

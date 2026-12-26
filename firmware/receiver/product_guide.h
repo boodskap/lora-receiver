@@ -11,7 +11,7 @@ using namespace sensorlink;
 
 struct Product {
   uint16_t code;
-  const char* repository;  // under github.com/boodskap
+  const char* repository;  // under github.com/boodskap, or null while it is not public
   const char* first;       // what to set first, or null
 };
 static const Product kGuides[] = {
@@ -107,6 +107,7 @@ static const Product kGuides[] = {
     {kPumpStarterProduct, "pump-starter-single-phase", "Fill in the rest between two starts and the most starts a day, as the pump's maker allows."},
     {kThreePhaseProduct, "motor-starter-three-phase", "Fill in the rest between two starts and the most starts a day, as the motor's maker allows."},
     {kMotorButtonProduct, "motor-button", "Fill in the number of the motor unit that this button works."},
+    {kHeavyMotorProduct, nullptr, "Fill in the rest between two starts and the most starts a day, as the motor's maker allows."},
 };
 
 // How a setting is shown. What is left out comes from sensor_link.h.
@@ -178,7 +179,7 @@ static const Setting kSettings[] = {
     {0, kSpeedSet, "Speed", "%", 10, nullptr, nullptr, 0, 0},
     {0, kDirectionSet, "Direction", "", 1, nullptr, "1=Forward|-1=Backward|0=None", 0, 0},
     {0, kMotorMa, "Current on the motor's plate", "A", 1000, "0 until you have filled it in.", nullptr, 0, 0},
-    {0, kLinkLossMin, "Stop after so long without the receiver", nullptr, 1, "0 keeps it running.", nullptr, 0, 0},
+    {0, kLinkLossMin, "Stop after so long without the receiver", nullptr, 1, "At least 3 times the time between reports, or the motor stops by itself between two of them. 0 keeps it running.", nullptr, 0, 0},
     {0, kMotorNumber, "Number of the motor unit it works", nullptr, 1, "It is the number that you typed in to add the motor unit. 0 for none.", nullptr, 0, 0},
     {0, kRegisterChoice1, "Register 1", "", 1, "0 for none. The guide says how to write it.", nullptr, 0, 0},
     {0, kRegisterChoice2, "Register 2", "", 1, "0 for none.", nullptr, 0, 0},
@@ -301,7 +302,9 @@ static const Setting kSettings[] = {
     {kReversingProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
     {kDcMotorProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
     {kDriveProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
-    {kHeavyMotorProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
+    {kHeavyMotorProduct, kProofS, nullptr, nullptr, 1, "The plant has to start or stop the motor within this time, its warning horn included.", nullptr, 0, 0},
+    {kHeavyMotorProduct, kMotorMa, "Current on the motor's plate", "A", 1000, "0 means that no clamp is fitted.", nullptr, 0, 0},
+    {kHeavyMotorProduct, kClampAmps, "Current in the motor's cable for 1 V from the clamp", nullptr, 1, "5 times the ratio of the current transformer.", nullptr, 0, 0},
     {kMotorButtonProduct, kBuzzer, "Beep", "", 1, "Off: it beeps only when a stop fails.", ON_OFF, 0, 0},
 };
 #undef ON_OFF
@@ -355,7 +358,7 @@ static const Reading kReadings[] = {
     {kStoveProduct, kRunning, 1, "Stove is hot"}, {kStoveProduct, kRunTime, 1, "Hot for"},
     {kHotWaterProduct, kRunTime, 1, "Hot for"}, {kParkingProduct, kVehicle, 1, "Bay is taken"},
     {kCameraProduct, kSwitchedOn, 1, "Takes pictures"}, {kBuzzerProduct, kSwitchedOn, 1, "Ringing"},
-    {kPetFinderProduct, kMotion, 1, "Moving"},
+    {kPetFinderProduct, kMotion, 1, "Moving"}, {kHeavyMotorProduct, kRemoteAllowed, 1, "Plant chose the radio"},
 
     {kDoorProduct, kCount, 1, "Times opened"}, {kGateProduct, kCount, 1, "Times opened"},
     {kMedicineProduct, kCount, 1, "Times opened"}, {kLetterboxProduct, kCount, 1, "Visits with post"},

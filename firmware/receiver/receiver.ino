@@ -430,7 +430,7 @@ void sendGuide() {
   if (place < 0) return server.send(404, "text/plain", "This sensor is not known any more.");
   const Sensor& s = sensors[place];
   const guide::Product* p = guide::product(s.saved.product);
-  String body = "{\"repository\":" + (p ? jsonText(p->repository) : String("null")) + ",\"first\":" + (p && p->first ? jsonText(p->first) : String("null")) + ",\"settings\":[";
+  String body = "{\"repository\":" + (p && p->repository ? jsonText(p->repository) : String("null")) + ",\"first\":" + (p && p->first ? jsonText(p->first) : String("null")) + ",\"settings\":[";
   for (size_t i = 0; i < s.settings.count; i++) {
     const uint8_t code = s.settings.list[i].code;
     const sensorlink::SettingKind* k = sensorlink::settingKind(code);
@@ -551,6 +551,11 @@ void saveSensor() {
   const auto setTo = [&](uint8_t code) { return wanted.get(code, s.settings.get(code, 0)); };
   if (s.settings.find(sensorlink::kEmptyMm) && s.settings.find(sensorlink::kFullMm) && setTo(sensorlink::kEmptyMm) <= setTo(sensorlink::kFullMm)) {
     return refuse("The empty distance must be larger than the full one.");
+  }
+  // A motor unit counts from the last answer it got, so one lost report must not stop the motor
+  const int32_t lossS = setTo(sensorlink::kLinkLossMin) * 60;
+  if (lossS && lossS < setTo(sensorlink::kPeriodS) * 3) {
+    return refuse("The motor would stop by itself between two reports. Stopping without the receiver has to take at least 3 times the time between reports.");
   }
   if (s.settings.count) next.wanted = wanted;
   strlcpy(next.name, name.c_str(), sizeof(next.name));
