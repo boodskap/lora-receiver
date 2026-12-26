@@ -9,6 +9,7 @@
 #include <InternalFileSystem.h>
 #include <RadioLib.h>
 #include <SPI.h>
+#include <nrf_sdm.h>
 
 #include "config.h"
 #include "sensor_link.h"
@@ -83,6 +84,11 @@ struct UsbRest {
 };
 
 void lookAfterUsb() {
+  // Products that use Bluetooth: Nordic's Bluetooth program owns the power interrupt while it is on
+  uint8_t bluetooth = 0;
+  sd_softdevice_is_enabled(&bluetooth);
+  if (bluetooth) return;
+
   static UsbRest rest;
   constexpr uint32_t READY = POWER_USBREGSTATUS_VBUSDETECT_Msk | POWER_USBREGSTATUS_OUTPUTRDY_Msk;
   const bool computer = TinyUSBDevice.mounted() && !TinyUSBDevice.suspended();
