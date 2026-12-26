@@ -61,7 +61,7 @@ var SETTINGS = {
   low_kpa: [43, 0, 2000], high_ppm: [44, 0, 5000], water_seconds: [45, 1, 3600], water_below_percent: [46, 0, 100], still_min: [47, 1, 60],
   switch_on: [48, 0, 1], high_gas_percent: [49, 1, 50], high_co_ppm: [50, 10, 400], low_pulse: [51, 20, 200], high_pulse: [52, 40, 250], low_oxygen_percent: [53, 50, 100],
   register_1: [54, 0, 49965535], register_2: [55, 0, 49965535], register_3: [56, 0, 49965535], register_4: [57, 0, 49965535], modbus_address: [58, 1, 247],
-  modbus_baud: [59, 1200, 115200], modbus_parity: [60, 0, 3], value_at_4ma: [61, -100000000, 100000000], value_at_20ma: [62, -100000000, 100000000], low_value: [63, -100000000, 100000000],
+  modbus_baud: [59, 1200, 115200], modbus_parity: [60, 0, 2], value_at_4ma: [61, -100000000, 100000000], value_at_20ma: [62, -100000000, 100000000], low_value: [63, -100000000, 100000000],
   high_value: [64, -100000000, 100000000], warm_up_s: [65, 1, 60], pulses_per_unit: [66, 1, 1000000], pulses_per_turn: [67, 0, 10000], debounce_ms: [68, 0, 1000],
   probe_type: [69, 1, 20], probe_high_c: [70, -270, 1800], probe_low_c: [71, -270, 1800], high_vibration: [72, 0, 10000], warn_percent: [73, 110, 1000],
   learn: [74, 0, 1], zero_again: [75, 0, 1000], clogged_pa: [76, 0, 500], low_pa: [77, 0, 500], high_humidity_percent: [78, 10, 100],

@@ -298,7 +298,7 @@ static const SettingKind kSettingKinds[] = {
     {57, "register_4", "Register 4 to read, as FTSAAAAA (see README), 0 for none", "", 0, 49965535, 0},
     {58, "modbus_address", "Modbus address", "", 1, 247, 0},
     {59, "modbus_baud", "Modbus speed", "baud", 1200, 115200, 0},
-    {60, "modbus_parity", "Modbus: 0 no parity, 1 even, 2 odd, 3 none with two stop bits", "", 0, 3, 0},
+    {60, "modbus_parity", "Modbus: 0 no parity, 1 even, 2 none with two stop bits", "", 0, 2, 0},
     {61, "value_at_4ma", "Value at 4 mA, in hundredths", "", -100000000, 100000000, 0},
     {62, "value_at_20ma", "Value at 20 mA, in hundredths", "", -100000000, 100000000, 0},
     {63, "low_value", "Warn below, in hundredths", "", -100000000, 100000000, 0},

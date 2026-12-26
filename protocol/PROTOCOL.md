@@ -288,7 +288,7 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 57 | `register_4` | Register 4 to read, as FTSAAAAA (see README), 0 for none |  | 0 to 49965535 |
 | 58 | `modbus_address` | Modbus address |  | 1 to 247 |
 | 59 | `modbus_baud` | Modbus speed | baud | 1200 to 115200 |
-| 60 | `modbus_parity` | Modbus: 0 no parity, 1 even, 2 odd, 3 none with two stop bits |  | 0 to 3 |
+| 60 | `modbus_parity` | Modbus: 0 no parity, 1 even, 2 none with two stop bits |  | 0 to 2 |
 | 61 | `value_at_4ma` | Value at 4 mA, in hundredths |  | -100000000 to 100000000 |
 | 62 | `value_at_20ma` | Value at 20 mA, in hundredths |  | -100000000 to 100000000 |
 | 63 | `low_value` | Warn below, in hundredths |  | -100000000 to 100000000 |
