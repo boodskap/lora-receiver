@@ -296,7 +296,7 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 65 | `warm_up_s` | Time the sender needs after power-up | s | 1 to 60 |
 | 66 | `pulses_per_unit` | Pulses for one unit |  | 1 to 1000000 |
 | 67 | `pulses_per_turn` | Pulses for one turn, 0 for no speed |  | 0 to 10000 |
-| 68 | `debounce_ms` | Ignore pulses shorter than | ms | 0 to 1000 |
+| 68 | `debounce_ms` | Pause needed between two pulses | ms | 0 to 1000 |
 | 69 | `probe_type` | Probe type (see README) |  | 1 to 20 |
 | 70 | `probe_high_c` | Probe too hot above | °C | -270 to 1800 |
 | 71 | `probe_low_c` | Probe too cold below | °C | -270 to 1800 |

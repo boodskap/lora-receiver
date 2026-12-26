@@ -306,7 +306,7 @@ static const SettingKind kSettingKinds[] = {
     {65, "warm_up_s", "Time the sender needs after power-up", "s", 1, 60, 0},
     {66, "pulses_per_unit", "Pulses for one unit", "", 1, 1000000, 0},
     {67, "pulses_per_turn", "Pulses for one turn, 0 for no speed", "", 0, 10000, 0},
-    {68, "debounce_ms", "Ignore pulses shorter than", "ms", 0, 1000, 0},
+    {68, "debounce_ms", "Pause needed between two pulses", "ms", 0, 1000, 0},
     {69, "probe_type", "Probe type (see README)", "", 1, 20, 0},
     {70, "probe_high_c", "Probe too hot above", "°C", -270, 1800, 0},
     {71, "probe_low_c", "Probe too cold below", "°C", -270, 1800, 0},
