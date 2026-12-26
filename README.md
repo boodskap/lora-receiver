@@ -30,7 +30,7 @@ flowchart LR
 
 ## Sensors that work with it
 
-There are 76. Each has its own repository with the print files, the program and the circuit board. All are prototypes that nobody has built yet.
+There are 88. Each has its own repository with the print files, the program and the circuit board. All are prototypes that nobody has built yet.
 
 ### Water
 
@@ -121,6 +121,12 @@ There are 76. Each has its own repository with the print files, the program and 
 | [Pipe Protection Probe](https://github.com/boodskap/pipe-protection) | Whether a buried steel pipe is protected from rust | Solar |
 | [Air Monitor](https://github.com/boodskap/air-monitor) | Dust, CO2, smells, temperature and humidity in a room | USB charger, battery backup |
 | [Grain Silo Probe](https://github.com/boodskap/grain-probe) | Temperature at five depths in stored grain | Solar |
+| [Machine Health Sensor](https://github.com/boodskap/machine-health) | Vibration and bearing heat of a motor, pump or fan | USB rechargeable |
+| [Generator Monitor](https://github.com/boodskap/generator-monitor) | Generator running, its hours, fuel and starter battery | Solar |
+| [Transformer Monitor](https://github.com/boodskap/transformer-monitor) | Transformer too hot, or a phase carrying too much | Solar |
+| [Cabinet Guard](https://github.com/boodskap/cabinet-guard) | Heat, damp, an open door or lost power in a cabinet | USB rechargeable |
+| [Air Pressure Sensor](https://github.com/boodskap/air-pressure-sensor) | A clogged filter, or wrong pressure between rooms | USB rechargeable |
+| [Gas Cell Monitor](https://github.com/boodskap/gas-cell-monitor) | Ammonia, hydrogen sulfide, chlorine or oxygen in the air. Uncertified | USB charger, battery backup |
 
 ### Buildings, streets and rivers
 
@@ -128,11 +134,13 @@ There are 76. Each has its own repository with the print files, the program and 
 |---|---|---|
 | [Concrete Temperature Sensor](https://github.com/boodskap/concrete-sensor) | Heat inside fresh concrete while it hardens | Solar |
 | [Crack Gauge](https://github.com/boodskap/crack-gauge) | How far a crack in a wall opens | Solar |
+| [Tilt Sensor](https://github.com/boodskap/tilt-sensor) | A rack, pole, mast or slope that slowly leans | Solar |
 | [Streetlight Monitor](https://github.com/boodskap/streetlight-monitor) | A street lamp that is dark at night or lit by day | Solar |
 | [Parking Sensor](https://github.com/boodskap/parking-sensor) | Whether a parking bay is taken or free | USB rechargeable |
 | [River Level Sensor](https://github.com/boodskap/river-level) | The height of a river or canal, and how fast it rises | Solar |
 | [Water Chemistry Sensor](https://github.com/boodskap/water-chemistry) | pH, conductivity, ORP and temperature of water | Solar |
 | [Turbidity Sensor](https://github.com/boodskap/turbidity-sensor) | How cloudy the water is | Solar |
+| [Pond Oxygen Sensor](https://github.com/boodskap/pond-oxygen) | Oxygen in the water of a fish or shrimp pond | Solar |
 
 ### Goods, tools and people on the move
 
@@ -142,6 +150,10 @@ There are 76. Each has its own repository with the print files, the program and 
 | [Equipment Finder](https://github.com/boodskap/equipment-finder) | Which room a tagged thing is in | USB charger, battery backup |
 | [Shipment Logger](https://github.com/boodskap/shipment-logger) | Temperature and hard shocks on the way | USB rechargeable |
 | [Guard Tour Check-in Point](https://github.com/boodskap/tour-point) | That a guard was here, or that nobody came | USB rechargeable |
+| [People Counter](https://github.com/boodskap/people-counter) | People going in and out through a door, without a camera | USB charger, battery backup |
+| [Cattle Activity Collar](https://github.com/boodskap/cattle-collar) | How active a cow is, and when it is still for too long | USB rechargeable |
+| [Tyre Pressure Reader](https://github.com/boodskap/tyre-reader) | Tyres losing air, in a vehicle's cab | Vehicle's USB socket |
+| [Vehicle Health Reader](https://github.com/boodskap/vehicle-health) | Fuel, engine temperature and fault codes of a car | Vehicle's USB socket |
 
 ### Safety and health
 
