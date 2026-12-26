@@ -62,7 +62,7 @@ static const Product kGuides[] = {
     {kPetFinderProduct, "pet-finder", nullptr},
     {kRangeProduct, "range-tester", nullptr},
     {kDisplayProduct, "wall-display", nullptr},
-    {kBuzzerProduct, "remote-buzzer", nullptr},
+    {kBuzzerProduct, "remote-buzzer", "Give it the key of your home, see \"Add a sensor\" below. Without it, it stays silent for every sensor that has that key."},
     {kGasLeakProduct, "gas-leak-monitor", nullptr},
     {kSmokeProduct, "smoke-monitor", nullptr},
     {kCoProduct, "co-monitor", nullptr},
