@@ -1,15 +1,15 @@
 # Common packaging notes
 
-These notes go with the packaging designs of all 60 products. Each product's `packaging` folder has its own cutting files and packing guide.
+These notes go with the packaging designs of all 61 products: 60 in the sensor family, and the solar LoRaWAN gateway. Each product's `packaging` folder has its own cutting files and packing guide.
 
-> **All of it is design work. No box has been made, packed, dropped or shipped.** The rules below were read on 25 December 2026, partly from summaries. They are a starting point and not legal advice.
+> **All of it is design work. No box has been made, packed, dropped or shipped.** The rules below were read on 25 and 26 December 2026, partly from summaries. They are a starting point and not legal advice.
 
 ## How the packages are made
 
 - **Box:** a regular slotted box (FEFCO 0201), closed with tape. Every box maker can make it without a special tool. Most are 3-ply. Boxes for more than 1.5 kg, or with a side of 390 mm or more, are 5-ply.
 - **Insert:** thermocol (EPS, expanded polystyrene) of 15 kg/m³, the common light grade. Flat sheets are cut straight through and stacked, so no mould is needed.
-- **Fit:** pockets have 0.5 mm of play. Every hard part sits at least 25 mm from the cardboard, and soft bags 15 mm. Holes in the top and bottom sheets leave only part of the product resting on foam.
-- **Shared sizes:** the 60 products use 27 box sizes. Shared boxes are cheaper to order, and only the insert changes. [The list is below](#box-sizes).
+- **Fit:** pockets have 0.5 mm of play. Every hard part sits at least 25 mm from the cardboard, and soft bags 15 mm. The gateway is heavier and has 35 mm. Holes in the top and bottom sheets leave only part of the product resting on foam.
+- **Shared sizes:** the 61 products use 28 box sizes. Shared boxes are cheaper to order, and only the insert changes. [The list is below](#box-sizes).
 
 For one or a few packages, print the paper patterns at full size, stick them on the sheet and cut with a hot wire or a long, sharp knife. For more, give the DXF files to a foam cutter. For thousands, ask a moulder for a one-piece insert in the same shape.
 
@@ -19,7 +19,7 @@ Hot-wire cutting gives off harmful fumes. Work outdoors or with an extractor.
 
 Foam that is too stiff passes the whole shock on to a light product. That is why the pockets have notches, and why the product rests only on part of the foam.
 
-The calculation takes a fall from 76 cm onto each flat side. The foam is taken to crush at an average of 100 kPa. That is a round figure of ours, so real foam will differ. The shock in g is that pressure times the area that carries, divided by the weight of the main unit. We aimed for about 80 g. Many sides come out between 70 and 100 g. A few come out much higher, and each guide names them.
+The calculation takes a fall from 76 cm onto each flat side. The foam is taken to crush at an average of 100 kPa. That is a round figure of ours, so real foam will differ. The shock in g is that pressure times the area that carries, divided by the weight of the main unit. We aimed for about 80 g, and for about 55 g for the gateway with its heavy battery. Many sides come out between 70 and 100 g. A few come out much higher, and each guide names them.
 
 The calculation leaves out falls on corners and edges, the box itself, vibration, stacking, heat, damp, and foam that has been hit before.
 
@@ -27,7 +27,7 @@ The calculation leaves out falls on corners and edges, the box itself, vibration
 
 ## Sending the battery
 
-Every sensor has one small rechargeable lithium cell of 6.7 Wh or less, built in. The receiver and the plug-in windmill have none.
+Every sensor has one small rechargeable lithium cell of 6.7 Wh or less, built in. The receiver and the plug-in windmill have none. The [solar gateway](https://github.com/boodskap/lorawan-gateway/tree/main/packaging#sending-the-battery) has a much larger one, 76.8 Wh, and its guide says what is different.
 
 - For shipping this is **UN 3481, lithium ion batteries contained in equipment**. By air, packing instruction 967 of the IATA rules applies. Its Section II covers cells of up to 20 Wh.
 - **Mark:** as we understand it, a package with no more than four cells needs no battery mark if there are no more than two such packages in the consignment. In all other cases it does. The box has a space for it. Many couriers want the mark in every case.
@@ -96,4 +96,5 @@ Inside sizes in millimetres. The outside is about 6 mm longer and wider for 3-pl
 | 280 x 250 x 210 | 3-ply | [Rain gauge](https://github.com/boodskap/rain-gauge/tree/main/packaging) |
 | 190 x 190 x 435 | 3-ply | [Plug-in windmill](https://github.com/boodskap/wind-charger/tree/main/packaging) |
 | 375 x 270 x 175 | 3-ply | [Well level sensor](https://github.com/boodskap/well-sensor/tree/main/packaging) |
+| 345 x 340 x 200 | 5-ply | [Solar LoRaWAN gateway](https://github.com/boodskap/lorawan-gateway/tree/main/packaging) |
 | 410 x 400 x 210 | 5-ply | [Weather station](https://github.com/boodskap/weather-station/tree/main/packaging) |
