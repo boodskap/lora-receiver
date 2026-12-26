@@ -213,6 +213,8 @@ static const ValueKind kValueKinds[] = {
     {179, "speed", "_percent", "Speed", "%", 1, false, false},
     {180, "direction", "", "Direction", "", 0, false, false},
     {181, "ask_motor", "", "Asks the motor to stop (1) or start (2)", "", 0, false, false},
+    {182, "at_end", "", "End reached: 1 forward, -1 backward, 0 none", "", 0, false, false},
+    {183, "jammed", "", "Motor is jammed", "", 0, true, true},
 };
 enum ValueCode : uint8_t {
   kDistance = 1, kLevel, kVolume, kTemperature, kHumidity, kAirPressure, kWeight, kVoltage, kCurrent, kPower, kEnergy, kFlow, kCount,
@@ -237,7 +239,7 @@ enum ValueCode : uint8_t {
   kTagSignal1, kTagSignal2, kTagSignal3, kTagSignal4, kTagSignal5, kTagSignal6, kLeanX,
   kLeanY,
   kRemoteAllowed, kTripped, kNotObeyed, kRefusedWhy, kStarts24h, kSupplyFault, kSpeedPercent,
-  kDirection, kAskMotor,
+  kDirection, kAskMotor, kAtEnd, kJammed,
 };
 
 struct SettingKind {
@@ -370,6 +372,7 @@ static const SettingKind kSettingKinds[] = {
     {118, "direction_set", "Direction: 1 forward, -1 backward, 0 none", "", -1, 1, 0},
     {119, "motor_ma", "Current on the motor's plate", "mA", 0, 2000000, 0},
     {120, "motor_number", "Number of the motor unit it controls, 0 for none", "", 0, 65535, 0},
+    {121, "reverse_pause_s", "Pause before turning the other way", "s", 1, 600, 0},
 };
 enum SettingCode : uint8_t {
   kPeriodS = 1, kEmptyMm, kFullMm, kCapacityLitres, kOffset, kScale, kThreshold, kBuzzer, kNormalMa, kDryPercent, kMaxRunMin,
@@ -388,7 +391,7 @@ enum SettingCode : uint8_t {
   kTagNumber3, kTagNumber4, kTagNumber5, kTagNumber6, kCalibratePh, kCalibrateUsCm, kCalibrateOrpMv,
   kCalibrate, kCellPaPerPpm, kExpansion,
   kRestS, kMostStarts, kLinkLossMin, kProofS, kSpeedSet, kDirectionSet, kMotorMa,
-  kMotorNumber,
+  kMotorNumber, kReversePauseS,
 };
 
 struct ProductKind {

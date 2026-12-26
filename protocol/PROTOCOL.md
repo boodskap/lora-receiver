@@ -361,6 +361,8 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 179 | `speed_percent` | Speed | % | 0.1 |
 | 180 | `direction` | Direction | number | 1 |
 | 181 | `ask_motor` | Asks the motor to stop (1) or start (2) | number | 1 |
+| 182 | `at_end` | End reached: 1 forward, -1 backward, 0 none | number | 1 |
+| 183 | `jammed` | Motor is jammed | yes or no, a yes is an alarm |  |
 
 ## Setting codes
 
@@ -486,6 +488,7 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 118 | `direction_set` | Direction: 1 forward, -1 backward, 0 none |  | -1 to 1 |
 | 119 | `motor_ma` | Current on the motor's plate | mA | 0 to 2000000 |
 | 120 | `motor_number` | Number of the motor unit it controls, 0 for none |  | 0 to 65535 |
+| 121 | `reverse_pause_s` | Pause before turning the other way | s | 1 to 600 |
 
 ## Product codes
 

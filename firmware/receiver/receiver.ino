@@ -622,6 +622,7 @@ void changeRule() {
     return server.send(200, "text/plain", "Off. If the motor runs now, it goes on until somebody stops it.");
   }
   if (action != "save") return refuse("Choose what to do.");
+  if (sensors[place].saved.product == sensorlink::kReversingProduct) return refuse("This motor needs a direction for each start, which a rule cannot give.");
 
   SavedRule next = {};
   int32_t id, code;

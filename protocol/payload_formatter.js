@@ -46,7 +46,8 @@ var VALUES = {
   163: ["phase_2", "_a", 1], 164: ["phase_3", "_a", 1], 165: ["tag_1", "_dbm", 0], 166: ["tag_2", "_dbm", 0], 167: ["tag_3", "_dbm", 0],
   168: ["tag_4", "_dbm", 0], 169: ["tag_5", "_dbm", 0], 170: ["tag_6", "_dbm", 0], 171: ["lean_x", "_degrees", 2], 172: ["lean_y", "_degrees", 2],
   173: ["remote_allowed", "", 0, true], 174: ["tripped", "", 0, true], 175: ["not_obeyed", "", 0, true], 176: ["refused", "", 0], 177: ["starts_24h", "", 0],
-  178: ["supply_fault", "", 0, true], 179: ["speed", "_percent", 1], 180: ["direction", "", 0], 181: ["ask_motor", "", 0]
+  178: ["supply_fault", "", 0, true], 179: ["speed", "_percent", 1], 180: ["direction", "", 0], 181: ["ask_motor", "", 0], 182: ["at_end", "", 0],
+  183: ["jammed", "", 0, true]
 };
 var SETTINGS = {
   period_s: [1, 60, 43200], empty_mm: [2, 31, 100000], full_mm: [3, 30, 99999], capacity_litres: [4, 1, 1000000],
@@ -75,7 +76,7 @@ var SETTINGS = {
   tag_number_4: [104, 0, 16777215], tag_number_5: [105, 0, 16777215], tag_number_6: [106, 0, 16777215], calibrate_ph: [107, 0, 1400], calibrate_us_cm: [108, 0, 200000],
   calibrate_orp_mv: [109, -1000, 1000], calibrate: [110, 0, 1000000], cell_pa_per_ppm: [111, 1, 10000000], expansion: [112, 0, 50],
   rest_s: [113, 0, 7200], most_starts: [114, 1, 500], link_loss_min: [115, 0, 1440], proof_s: [116, 1, 120], speed_set: [117, 0, 1000],
-  direction_set: [118, -1, 1], motor_ma: [119, 0, 2000000], motor_number: [120, 0, 65535]
+  direction_set: [118, -1, 1], motor_ma: [119, 0, 2000000], motor_number: [120, 0, 65535], reverse_pause_s: [121, 1, 600]
 };
 
 // Reads a code and its value, 7 bits at a time, from b at position i. Returns null if it is cut off.
