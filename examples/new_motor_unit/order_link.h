@@ -1,6 +1,7 @@
 // Orders to a unit that switches something, such as a motor, and the unit's reply to them.
 // Only for units that have a supply of their own and listen all the time. The same file is in the
-// receiver and in each unit. It needs sensor_link.h and, like that, no Arduino code.
+// receiver, in each unit, and in the wireless buttons that ask the receiver to give an order. It needs
+// sensor_link.h and, like that, no Arduino code.
 // PROTOCOL.md explains it, in "Orders to motor units".
 #pragma once
 #include "sensor_link.h"
@@ -10,7 +11,7 @@ namespace sensorlink {
 constexpr uint8_t kOrderMagic = 0x4F;
 constexpr uint8_t kReplyMagic = 0x52;
 constexpr uint8_t kOrderVersion = 1;
-constexpr size_t kMaxOrderItems = 2;
+constexpr size_t kMaxOrderItems = 3;
 constexpr size_t kLongTagSize = 8;
 constexpr size_t kKeySize = 16;
 
@@ -27,7 +28,7 @@ struct UnitOrder {
   uint32_t nonce = 0;   // the receiver's own random number. It comes back in the reply
   uint8_t action = kTell;
   uint8_t asker = kByPerson;
-  Items<kMaxOrderItems> with;  // for a start: speed_set, direction_set
+  Items<kMaxOrderItems> with;  // for a start: speed_set, direction_set. From a button: motor_number
 };
 
 enum Result : uint8_t {
@@ -41,18 +42,29 @@ enum Result : uint8_t {
 enum Why : uint8_t {
   kNoReason = 0, kNotOnRemote, kResting, kTooManyStarts, kIsTripped, kNoSupply, kAlreadyRunning,
   kStillStopping, kRanDry, kUnitFault, kStoppedHere, kBeforeReversing, kLimitReached, kCannotDoThat, kPlantSaysNo,
+  kNoMotorChosen, kMotorSilent, kMotorNoAnswer,  // these three come from the receiver, to a button
 };
 inline const char* whyText(uint8_t why) {
   static const char* const kTexts[] = {
       "", "The selector at the motor is not on Remote", "The motor has to rest first", "Too many starts in 24 hours",
       "The motor's protection has tripped", "The supply is missing or faulty", "The motor is already running",
       "The motor is still stopping", "It ran dry", "The unit found a fault in itself",
-      "It was stopped at the motor. Reset it there", "It has to wait before it turns the other way",
-      "It has reached the end of its way", "This unit cannot do that", "The plant's own control does not allow it"};
+      "It was stopped at the motor, or its protection tripped. Turn its selector away from Remote and back",
+      "It has to wait before it turns the other way",
+      "It has reached the end of its way", "This unit cannot do that", "The plant's own control does not allow it",
+      "The receiver knows no such motor. Set the motor's number on the receiver's page", "The motor unit has not been heard lately",
+      "The motor unit did not answer, so nobody knows what it did"};
   return why < sizeof(kTexts) / sizeof(kTexts[0]) ? kTexts[why] : "The unit refused, for a reason this receiver does not know";
 }
 
-enum StateFlag : uint8_t { kStateRunning = 1, kStateRemote = 2, kStateTripped = 4 };
+enum StateFlag : uint8_t {
+  kStateRunning = 1, kStateRemote = 2, kStateTripped = 4,
+  // Only from the receiver, to a button
+  kStateKnown = 8,       // the motor unit has been heard lately, so the flags above are true
+  kStateHeard = 16,      // the motor unit has been heard since this order
+  kStateNotObeyed = 32,  // the motor did not do what the order said
+  kStateOnItsWay = 64,   // the order is still on its way to the motor unit
+};
 
 struct UnitReply {
   uint16_t nodeId = 0;
