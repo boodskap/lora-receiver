@@ -3,7 +3,7 @@ x and y are the board's own (its middle = 0, 0), seen from the parts' side, with
 GND here is the pack's OUT-. The cell's minus is a net of its own, because the protection sits between the two."""
 from boardkit import Board, run
 b = Board("battery_pack_charger", "Pack charger", outline=[(-8.6, -14.2), (8.6, -14.2), (8.6, 14.2), (-8.6, 14.2)], radius=0.4,
-          texts=[("Pack charger v0.1", 0, 7.5, {"back": True}), ("NOT TESTED", 0, 5.6, {"back": True}), ("boodskap.io", 0, 3.7, {"back": True})],
+          texts=[("Pack charger v0.1", 0, 7.5, {"back": True}), ("boodskap.io", 0, 5.6, {"back": True})],
           notes=["Charging current about 0.58 A, set by R3. Charging stops when the sensor on the cell is outside about 3 to 42 C, or not connected.",
                  "GND is OUT-. The cell's minus goes only to B-. The protection works at any temperature, so a hot or cold pack still feeds its product."])
 b.flags = ["+5V", "CELL_V", "CELL-_PWR"]   # supplies that come in from outside, for the electrical check

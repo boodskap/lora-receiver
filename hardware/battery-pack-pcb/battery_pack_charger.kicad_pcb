@@ -4635,20 +4635,8 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "NOT TESTED"
-		(at 150 94.4 0)
-		(layer "B.SilkS")
-		(uuid "28cb37b9-feb3-412a-a012-d6382375eefc")
-		(effects
-			(font
-				(size 1 1)
-				(thickness 0.15)
-			)
-			(justify mirror)
-		)
-	)
 	(gr_text "boodskap.io"
-		(at 150 96.3 0)
+		(at 150 94.4 0)
 		(layer "B.SilkS")
 		(uuid "a2774433-6f11-4794-b197-4736f91d9f8a")
 		(effects
