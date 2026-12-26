@@ -27,7 +27,24 @@ var VALUES = {
   60: ["presence", "", 0, true], 61: ["vehicle", "", 0, true], 62: ["hot_water", "", 0, true], 63: ["watering", "", 0, true],
   64: ["water_given", "_ml", 0], 65: ["cooling", "_c", 1], 66: ["rain_24h", "_mm", 1], 67: ["rain_rate", "_mmh", 1], 68: ["pm1", "", 1],
   69: ["pm10", "", 1], 70: ["energy_today", "_kwh", 3], 71: ["latitude", "", 5], 72: ["longitude", "", 5], 73: ["signal_noise", "_db", 0],
-  74: ["gas", "_lel_percent", 1], 75: ["gas_leak", "", 0, true], 76: ["smoke", "", 0, true], 77: ["co", "_ppm", 0], 78: ["co_alarm", "", 0, true], 79: ["fallen", "", 0, true], 80: ["pulse", "_bpm", 0], 81: ["oxygen", "_percent", 1], 82: ["breathing", "_per_min", 1], 83: ["in_bed", "", 0, true], 84: ["switched_on", "", 0, true], 85: ["sensor_fault", "", 0, true], 86: ["photos", "", 0], 87: ["position_age", "_min", 0]
+  74: ["gas", "_lel_percent", 1], 75: ["gas_leak", "", 0, true], 76: ["smoke", "", 0, true], 77: ["co", "_ppm", 0], 78: ["co_alarm", "", 0, true], 79: ["fallen", "", 0, true], 80: ["pulse", "_bpm", 0], 81: ["oxygen", "_percent", 1], 82: ["breathing", "_per_min", 1], 83: ["in_bed", "", 0, true], 84: ["switched_on", "", 0, true], 85: ["sensor_fault", "", 0, true], 86: ["photos", "", 0], 87: ["position_age", "_min", 0],
+  88: ["register_1", "", 3], 89: ["register_2", "", 3], 90: ["register_3", "", 3], 91: ["register_4", "", 3], 92: ["loop_current", "_ma", 2],
+  93: ["scaled_value", "", 2], 94: ["rate", "_per_min", 2], 95: ["speed", "_rpm", 1], 96: ["coldest", "_c", 1], 97: ["vibration", "_mms", 2],
+  98: ["bearing_vibration", "_g", 3], 99: ["learning", "", 0, true], 100: ["pressure_difference", "_pa", 1], 101: ["clogged", "", 0, true], 102: ["tilt", "_degrees", 2],
+  103: ["tilt_change", "_degrees", 2], 104: ["depth_1", "_c", 1], 105: ["depth_2", "_c", 1], 106: ["depth_3", "_c", 1], 107: ["depth_4", "_c", 1],
+  108: ["depth_5", "_c", 1], 109: ["gap", "_mm", 2], 110: ["gap_change", "_mm", 2], 111: ["core_temperature", "_c", 1], 112: ["surface_temperature", "_c", 1],
+  113: ["temperature_difference", "_c", 1], 114: ["rising", "_mmh", 0], 115: ["shock", "_g", 1], 116: ["stored", "", 0], 117: ["reading_age", "_min", 0],
+  118: ["moving", "", 0, true], 119: ["checked_in", "", 0, true], 120: ["card", "", 0], 121: ["round_missed", "", 0, true], 122: ["run_hours", "_h", 1],
+  123: ["service_due", "", 0, true], 124: ["lamp_on", "", 0, true], 125: ["lamp_fault", "", 0, true], 126: ["pipe_potential", "_mv", 0], 127: ["conductivity", "_us_cm", 0],
+  128: ["orp", "_mv", 0], 129: ["turbidity", "_ntu", 1], 130: ["voc_index", "", 0], 131: ["nox_index", "", 0], 132: ["people_in", "", 0],
+  133: ["people_out", "", 0], 134: ["inside", "", 0], 135: ["crowded", "", 0, true], 136: ["dissolved_oxygen", "_mg_l", 2], 137: ["oxygen_saturation", "_percent", 1],
+  138: ["activity", "_percent", 1], 139: ["still", "_min", 0], 140: ["ammonia", "_ppm", 1], 141: ["hydrogen_sulfide", "_ppm", 1], 142: ["chlorine", "_ppm", 2],
+  143: ["air_oxygen", "_percent", 1], 144: ["fuel", "_percent", 1], 145: ["engine_temperature", "_c", 1], 146: ["fault_codes", "", 0], 147: ["engine_warning", "", 0, true],
+  148: ["trip", "_km", 1], 149: ["tyre_1", "_kpa", 0], 150: ["tyre_2", "_kpa", 0], 151: ["tyre_3", "_kpa", 0], 152: ["tyre_4", "_kpa", 0],
+  153: ["tyre_5", "_kpa", 0], 154: ["tyre_6", "_kpa", 0], 155: ["tyre_low", "", 0, true], 156: ["tyre_temperature_1", "_c", 0], 157: ["tyre_temperature_2", "_c", 0],
+  158: ["tyre_temperature_3", "_c", 0], 159: ["tyre_temperature_4", "_c", 0], 160: ["tyre_temperature_5", "_c", 0], 161: ["tyre_temperature_6", "_c", 0], 162: ["phase_1", "_a", 1],
+  163: ["phase_2", "_a", 1], 164: ["phase_3", "_a", 1], 165: ["tag_1", "_dbm", 0], 166: ["tag_2", "_dbm", 0], 167: ["tag_3", "_dbm", 0],
+  168: ["tag_4", "_dbm", 0], 169: ["tag_5", "_dbm", 0], 170: ["tag_6", "_dbm", 0], 171: ["lean_x", "_degrees", 2], 172: ["lean_y", "_degrees", 2]
 };
 var SETTINGS = {
   period_s: [1, 60, 43200], empty_mm: [2, 31, 100000], full_mm: [3, 30, 99999], capacity_litres: [4, 1, 1000000],
@@ -42,7 +59,19 @@ var SETTINGS = {
   empty_container_g: [33, 0, 100000], full_container_g: [34, 100, 200000], refill_g: [35, 0, 100000], expected_hours: [36, 1, 72], hot_c: [37, 30, 80],
   high_c: [38, -40, 125], low_c: [39, -40, 125], least_cooling_c: [40, 1, 25], sensitivity: [41, 1, 10], low_mv: [42, 0, 100000],
   low_kpa: [43, 0, 2000], high_ppm: [44, 0, 5000], water_seconds: [45, 1, 3600], water_below_percent: [46, 0, 100], still_min: [47, 1, 60],
-  switch_on: [48, 0, 1], high_gas_percent: [49, 1, 50], high_co_ppm: [50, 10, 400], low_pulse: [51, 20, 200], high_pulse: [52, 40, 250], low_oxygen_percent: [53, 50, 100]
+  switch_on: [48, 0, 1], high_gas_percent: [49, 1, 50], high_co_ppm: [50, 10, 400], low_pulse: [51, 20, 200], high_pulse: [52, 40, 250], low_oxygen_percent: [53, 50, 100],
+  register_1: [54, 0, 49965535], register_2: [55, 0, 49965535], register_3: [56, 0, 49965535], register_4: [57, 0, 49965535], modbus_address: [58, 1, 247],
+  modbus_baud: [59, 1200, 115200], modbus_parity: [60, 0, 3], value_at_4ma: [61, -100000000, 100000000], value_at_20ma: [62, -100000000, 100000000], low_value: [63, -100000000, 100000000],
+  high_value: [64, -100000000, 100000000], warm_up_s: [65, 1, 60], pulses_per_unit: [66, 1, 1000000], pulses_per_turn: [67, 0, 10000], debounce_ms: [68, 0, 1000],
+  probe_type: [69, 1, 20], probe_high_c: [70, -270, 1800], probe_low_c: [71, -270, 1800], high_vibration: [72, 0, 10000], warn_percent: [73, 110, 1000],
+  learn: [74, 0, 1], zero_again: [75, 0, 1000], clogged_pa: [76, 0, 500], low_pa: [77, 0, 500], high_humidity_percent: [78, 10, 100],
+  high_tilt: [79, 1, 9000], high_gap_um: [80, 10, 100000], high_difference_c: [81, 1, 60], high_water_mm: [82, 30, 100000], high_rise_mmh: [83, 10, 100000],
+  high_shock_g: [84, 1, 400], round_min: [85, 10, 10080], service_hours: [86, 1, 20000], clamp_amps: [87, 5, 5000], high_amps: [88, 1, 5000],
+  dark_lux: [89, 1, 10000], lamp_ma: [90, 1, 100000], protected_mv: [91, -5000, 0], overprotected_mv: [92, -5000, 0], most_inside: [93, 1, 10000],
+  low_water_oxygen: [94, 1, 200], salinity_ppt: [95, 0, 45], still_alarm_min: [96, 10, 10080], gas_type: [97, 1, 4], high_gas_ppb: [98, 10, 1000000],
+  low_air_oxygen: [99, 100, 209], high_air_oxygen: [100, 209, 300], tag_number_1: [101, 0, 16777215], tag_number_2: [102, 0, 16777215], tag_number_3: [103, 0, 16777215],
+  tag_number_4: [104, 0, 16777215], tag_number_5: [105, 0, 16777215], tag_number_6: [106, 0, 16777215], calibrate_ph: [107, 0, 1400], calibrate_us_cm: [108, 0, 200000],
+  calibrate_orp_mv: [109, -1000, 1000], calibrate: [110, 0, 1000000], cell_pa_per_ppm: [111, 1, 10000000], expansion: [112, 0, 50]
 };
 
 // Reads a code and its value, 7 bits at a time, from b at position i. Returns null if it is cut off.

@@ -73,11 +73,22 @@ struct Sensor {
     if ((latest.flags & sensorlink::kBatteryLow) && period < USUAL_PERIOD_S) period = USUAL_PERIOD_S;
     return heard && ageSeconds() > period * 3 + 60;
   }
+  // Only speaks when somebody uses it, or travels out of reach, so silence means nothing.
+  bool comesAndGoes() const {
+    switch (saved.product) {
+      case sensorlink::kRangeProduct:
+      case sensorlink::kPulseProduct:
+      case sensorlink::kShipmentProduct:
+      case sensorlink::kVehicleHealthProduct:
+      case sensorlink::kTyreProduct: return true;
+      default: return false;
+    }
+  }
   // Silent for so long that somebody should look at it. A sensor that has not been heard since the
   // receiver started gets three hours, or more if it reports seldom. Not the ones that were sent to
-  // a LoRaWAN gateway, and not the ones that only speak when somebody uses them.
+  // a LoRaWAN gateway, and not the ones that come and go.
   bool isMissing() const {
-    if (!used() || askedLorawan || saved.product == sensorlink::kRangeProduct || saved.product == sensorlink::kPulseProduct) return false;
+    if (!used() || askedLorawan || comesAndGoes()) return false;
     if (heard) return isStale();
     const uint32_t period = keptPeriodS > USUAL_PERIOD_S ? keptPeriodS : USUAL_PERIOD_S;
     return esp_timer_get_time() / 1000000 > static_cast<int64_t>(period) * 3 + 60;
@@ -88,6 +99,7 @@ struct Sensor {
       case sensorlink::kGasLeakProduct:
       case sensorlink::kSmokeProduct:
       case sensorlink::kCoProduct:
+      case sensorlink::kGasCellProduct:
       case sensorlink::kFallProduct:
       case sensorlink::kCallProduct:
       case sensorlink::kLeakProduct:

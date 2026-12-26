@@ -139,6 +139,91 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 85 | `sensor_fault` | Sensor needs checking | yes or no, a yes is an alarm |  |
 | 86 | `photos` | Photos | number | 1 |
 | 87 | `position_age_min` | Position is from | minutes ago | 1 |
+| 88 | `register_1` | Register 1 | number | 0.001 |
+| 89 | `register_2` | Register 2 | number | 0.001 |
+| 90 | `register_3` | Register 3 | number | 0.001 |
+| 91 | `register_4` | Register 4 | number | 0.001 |
+| 92 | `loop_current_ma` | Loop current | mA | 0.01 |
+| 93 | `scaled_value` | Value | number | 0.01 |
+| 94 | `rate_per_min` | Rate | per minute | 0.01 |
+| 95 | `speed_rpm` | Speed | turns/min | 0.1 |
+| 96 | `coldest_c` | Coldest | °C | 0.1 |
+| 97 | `vibration_mms` | Vibration | mm/s | 0.01 |
+| 98 | `bearing_vibration_g` | Bearing vibration | g | 0.001 |
+| 99 | `learning` | Learning what is normal | yes or no |  |
+| 100 | `pressure_difference_pa` | Pressure difference | Pa | 0.1 |
+| 101 | `clogged` | Filter needs changing | yes or no, a yes is an alarm |  |
+| 102 | `tilt_degrees` | Tilt | ° | 0.01 |
+| 103 | `tilt_change_degrees` | Tilted since zero was set | ° | 0.01 |
+| 104 | `depth_1_c` | Sensor 1, the lowest | °C | 0.1 |
+| 105 | `depth_2_c` | Sensor 2 | °C | 0.1 |
+| 106 | `depth_3_c` | Sensor 3 | °C | 0.1 |
+| 107 | `depth_4_c` | Sensor 4 | °C | 0.1 |
+| 108 | `depth_5_c` | Sensor 5 | °C | 0.1 |
+| 109 | `gap_mm` | Gap | mm | 0.01 |
+| 110 | `gap_change_mm` | Opened since zero was set | mm | 0.01 |
+| 111 | `core_temperature_c` | Inside | °C | 0.1 |
+| 112 | `surface_temperature_c` | Surface | °C | 0.1 |
+| 113 | `temperature_difference_c` | Inside warmer by | °C | 0.1 |
+| 114 | `rising_mmh` | Rising by | mm/h | 1 |
+| 115 | `shock_g` | Strongest shock | g | 0.1 |
+| 116 | `stored` | Readings still stored | number | 1 |
+| 117 | `reading_age_min` | Measured | minutes ago | 1 |
+| 118 | `moving` | Moving | yes or no |  |
+| 119 | `checked_in` | Checked in | yes or no |  |
+| 120 | `card` | Card number | number | 1 |
+| 121 | `round_missed` | Round missed | yes or no, a yes is an alarm |  |
+| 122 | `run_hours_h` | Hours run in total | hours | 0.1 |
+| 123 | `service_due` | Service is due | yes or no, a yes is an alarm |  |
+| 124 | `lamp_on` | Lamp is lit | yes or no |  |
+| 125 | `lamp_fault` | Lamp fault | yes or no, a yes is an alarm |  |
+| 126 | `pipe_potential_mv` | Pipe to soil | mV | 1 |
+| 127 | `conductivity_us_cm` | Conductivity | uS/cm | 1 |
+| 128 | `orp_mv` | ORP | mV | 1 |
+| 129 | `turbidity_ntu` | Turbidity | NTU | 0.1 |
+| 130 | `voc_index` | VOC index | number | 1 |
+| 131 | `nox_index` | NOx index | number | 1 |
+| 132 | `people_in` | Went in | people | 1 |
+| 133 | `people_out` | Went out | people | 1 |
+| 134 | `inside` | Inside now, roughly | people | 1 |
+| 135 | `crowded` | Too many people | yes or no, a yes is an alarm |  |
+| 136 | `dissolved_oxygen_mg_l` | Oxygen in the water | mg/litre | 0.01 |
+| 137 | `oxygen_saturation_percent` | Oxygen saturation of the water | % | 0.1 |
+| 138 | `activity_percent` | Activity | % | 0.1 |
+| 139 | `still_min` | Still for | minutes | 1 |
+| 140 | `ammonia_ppm` | Ammonia | ppm | 0.1 |
+| 141 | `hydrogen_sulfide_ppm` | Hydrogen sulfide | ppm | 0.1 |
+| 142 | `chlorine_ppm` | Chlorine | ppm | 0.01 |
+| 143 | `air_oxygen_percent` | Oxygen in the air | % | 0.1 |
+| 144 | `fuel_percent` | Fuel | % | 0.1 |
+| 145 | `engine_temperature_c` | Engine coolant | °C | 0.1 |
+| 146 | `fault_codes` | Fault codes | number | 1 |
+| 147 | `engine_warning` | Engine warning light | yes or no, a yes is an alarm |  |
+| 148 | `trip_km` | This trip | km | 0.1 |
+| 149 | `tyre_1_kpa` | Tyre 1 | kPa | 1 |
+| 150 | `tyre_2_kpa` | Tyre 2 | kPa | 1 |
+| 151 | `tyre_3_kpa` | Tyre 3 | kPa | 1 |
+| 152 | `tyre_4_kpa` | Tyre 4 | kPa | 1 |
+| 153 | `tyre_5_kpa` | Tyre 5 | kPa | 1 |
+| 154 | `tyre_6_kpa` | Tyre 6 | kPa | 1 |
+| 155 | `tyre_low` | Tyre pressure is low | yes or no, a yes is an alarm |  |
+| 156 | `tyre_temperature_1_c` | Tyre 1, warmth | °C | 1 |
+| 157 | `tyre_temperature_2_c` | Tyre 2, warmth | °C | 1 |
+| 158 | `tyre_temperature_3_c` | Tyre 3, warmth | °C | 1 |
+| 159 | `tyre_temperature_4_c` | Tyre 4, warmth | °C | 1 |
+| 160 | `tyre_temperature_5_c` | Tyre 5, warmth | °C | 1 |
+| 161 | `tyre_temperature_6_c` | Tyre 6, warmth | °C | 1 |
+| 162 | `phase_1_a` | Current, phase 1 | A | 0.1 |
+| 163 | `phase_2_a` | Current, phase 2 | A | 0.1 |
+| 164 | `phase_3_a` | Current, phase 3 | A | 0.1 |
+| 165 | `tag_1_dbm` | Signal of tag 1 | dBm | 1 |
+| 166 | `tag_2_dbm` | Signal of tag 2 | dBm | 1 |
+| 167 | `tag_3_dbm` | Signal of tag 3 | dBm | 1 |
+| 168 | `tag_4_dbm` | Signal of tag 4 | dBm | 1 |
+| 169 | `tag_5_dbm` | Signal of tag 5 | dBm | 1 |
+| 170 | `tag_6_dbm` | Signal of tag 6 | dBm | 1 |
+| 171 | `lean_x_degrees` | Leans along X | ° | 0.01 |
+| 172 | `lean_y_degrees` | Leans along Y | ° | 0.01 |
 
 ## Setting codes
 
@@ -197,6 +282,65 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 51 | `low_pulse` | Pulse too low below | beats/min | 20 to 200 |
 | 52 | `high_pulse` | Pulse too high above | beats/min | 40 to 250 |
 | 53 | `low_oxygen_percent` | Blood oxygen too low below | % | 50 to 100 |
+| 54 | `register_1` | Register 1 to read, as FTSAAAAA (see README), 0 for none |  | 0 to 49965535 |
+| 55 | `register_2` | Register 2 to read, as FTSAAAAA (see README), 0 for none |  | 0 to 49965535 |
+| 56 | `register_3` | Register 3 to read, as FTSAAAAA (see README), 0 for none |  | 0 to 49965535 |
+| 57 | `register_4` | Register 4 to read, as FTSAAAAA (see README), 0 for none |  | 0 to 49965535 |
+| 58 | `modbus_address` | Modbus address |  | 1 to 247 |
+| 59 | `modbus_baud` | Modbus speed | baud | 1200 to 115200 |
+| 60 | `modbus_parity` | Modbus: 0 no parity, 1 even, 2 odd, 3 none with two stop bits |  | 0 to 3 |
+| 61 | `value_at_4ma` | Value at 4 mA, in hundredths |  | -100000000 to 100000000 |
+| 62 | `value_at_20ma` | Value at 20 mA, in hundredths |  | -100000000 to 100000000 |
+| 63 | `low_value` | Warn below, in hundredths |  | -100000000 to 100000000 |
+| 64 | `high_value` | Warn above, in hundredths |  | -100000000 to 100000000 |
+| 65 | `warm_up_s` | Time the sender needs after power-up | s | 1 to 60 |
+| 66 | `pulses_per_unit` | Pulses for one unit |  | 1 to 1000000 |
+| 67 | `pulses_per_turn` | Pulses for one turn, 0 for no speed |  | 0 to 10000 |
+| 68 | `debounce_ms` | Ignore pulses shorter than | ms | 0 to 1000 |
+| 69 | `probe_type` | Probe type (see README) |  | 1 to 20 |
+| 70 | `probe_high_c` | Probe too hot above | °C | -270 to 1800 |
+| 71 | `probe_low_c` | Probe too cold below | °C | -270 to 1800 |
+| 72 | `high_vibration` | Vibration too high above, 0 for off | 1/100 mm/s | 0 to 10000 |
+| 73 | `warn_percent` | Warn above this share of normal | % | 110 to 1000 |
+| 74 | `learn` | Learn what is normal (1 starts it) |  | 0 to 1 |
+| 75 | `zero_again` | Change this number to set zero again |  | 0 to 1000 |
+| 76 | `clogged_pa` | Filter needs changing above, 0 for off | Pa | 0 to 500 |
+| 77 | `low_pa` | Warn when the difference is below, 0 for off | Pa | 0 to 500 |
+| 78 | `high_humidity_percent` | Too damp above | % | 10 to 100 |
+| 79 | `high_tilt` | Warn when tilted by more than | 1/100 ° | 1 to 9000 |
+| 80 | `high_gap_um` | Warn when the gap changes by more than | um | 10 to 100000 |
+| 81 | `high_difference_c` | Warn when the inside is warmer by more than | °C | 1 to 60 |
+| 82 | `high_water_mm` | Warn when the surface is nearer than | mm | 30 to 100000 |
+| 83 | `high_rise_mmh` | Warn when rising faster than | mm/h | 10 to 100000 |
+| 84 | `high_shock_g` | Shock too strong above | g | 1 to 400 |
+| 85 | `round_min` | Warn when nobody checks in for | minutes | 10 to 10080 |
+| 86 | `service_hours` | Service after running for | hours | 1 to 20000 |
+| 87 | `clamp_amps` | Rating of the clamps | A | 5 to 5000 |
+| 88 | `high_amps` | Current too high above | A | 1 to 5000 |
+| 89 | `dark_lux` | Dark below | lux | 1 to 10000 |
+| 90 | `lamp_ma` | A lit lamp draws at least | mA | 1 to 100000 |
+| 91 | `protected_mv` | Pipe is protected below | mV | -5000 to 0 |
+| 92 | `overprotected_mv` | Pipe is overprotected below | mV | -5000 to 0 |
+| 93 | `most_inside` | Warn when more people are inside than |  | 1 to 10000 |
+| 94 | `low_water_oxygen` | Oxygen in the water too low below | 1/10 mg/litre | 1 to 200 |
+| 95 | `salinity_ppt` | Salt in the water | g/litre | 0 to 45 |
+| 96 | `still_alarm_min` | Warn when still for | minutes | 10 to 10080 |
+| 97 | `gas_type` | Gas cell: 1 ammonia, 2 hydrogen sulfide, 3 chlorine, 4 oxygen |  | 1 to 4 |
+| 98 | `high_gas_ppb` | Gas alarm above | ppb | 10 to 1000000 |
+| 99 | `low_air_oxygen` | Oxygen in the air too low below | 1/10 % | 100 to 209 |
+| 100 | `high_air_oxygen` | Oxygen in the air too high above | 1/10 % | 209 to 300 |
+| 101 | `tag_number_1` | Bluetooth number of tag or tyre cap 1, 0 for none |  | 0 to 16777215 |
+| 102 | `tag_number_2` | Bluetooth number of tag or tyre cap 2, 0 for none |  | 0 to 16777215 |
+| 103 | `tag_number_3` | Bluetooth number of tag or tyre cap 3, 0 for none |  | 0 to 16777215 |
+| 104 | `tag_number_4` | Bluetooth number of tag or tyre cap 4, 0 for none |  | 0 to 16777215 |
+| 105 | `tag_number_5` | Bluetooth number of tag or tyre cap 5, 0 for none |  | 0 to 16777215 |
+| 106 | `tag_number_6` | Bluetooth number of tag or tyre cap 6, 0 for none |  | 0 to 16777215 |
+| 107 | `calibrate_ph` | Calibrate: pH x 100 of the liquid the probe is in, 0 for none |  | 0 to 1400 |
+| 108 | `calibrate_us_cm` | Calibrate: conductivity of the liquid the probe is in, 0 for none | uS/cm | 0 to 200000 |
+| 109 | `calibrate_orp_mv` | Calibrate: ORP of the liquid the probe is in, 0 for none | mV | -1000 to 1000 |
+| 110 | `calibrate` | Calibrate: true value x 100 where the probe is now, 0 for none |  | 0 to 1000000 |
+| 111 | `cell_pa_per_ppm` | Gas cell's output, from its certificate | pA/ppm | 1 to 10000000 |
+| 112 | `expansion` | Heat growth of the gauge | um/m for 1 °C | 0 to 50 |
 
 ## Product codes
 
@@ -262,6 +406,36 @@ They only give a new sensor its first name on the receiver.
 | 56 | Switch |
 | 57 | Camera |
 | 58 | Stove |
+| 59 | Modbus |
+| 60 | Loop |
+| 61 | Pulse counter |
+| 62 | Probe |
+| 63 | Machine |
+| 64 | Air pressure |
+| 65 | Cabinet |
+| 66 | Generator |
+| 67 | Transformer |
+| 68 | Streetlight |
+| 69 | Pipe |
+| 70 | Grain |
+| 71 | Pond |
+| 72 | Water quality |
+| 73 | Turbidity |
+| 74 | Cattle |
+| 75 | Gas cell |
+| 76 | Air quality |
+| 77 | Tilt |
+| 78 | Crack |
+| 79 | Concrete |
+| 80 | River |
+| 81 | Shipment |
+| 82 | Asset |
+| 83 | Vehicle health |
+| 84 | Tyres |
+| 85 | People |
+| 86 | Parking |
+| 87 | Equipment |
+| 88 | Tour point |
 
 ## Adding a code
 
