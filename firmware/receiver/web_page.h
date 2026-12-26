@@ -100,7 +100,7 @@ if(c.code==401||c.code==403)return'Boodskap refused the Thing token ('+c.code+')
 if(c.code==404)return'Boodskap does not know this Space address (404).';
 if(c.code<=0)return'Boodskap cannot be reached now. '+c.waiting+' waiting.';
 return'Boodskap answered '+c.code+'. '+c.waiting+' waiting.'}
-const text=v=>v.value===true?'Yes':v.value===false?'No':v.value+(v.unit=='%'?'%':v.unit?' '+v.unit:'');
+const text=v=>v.said?v.said:v.value===true?'Yes':v.value===false?'No':v.value+(v.unit=='%'?'%':v.unit?' '+v.unit:'');
 function make(t){const el=$('card').content.firstElementChild.cloneNode(true),q=s=>el.querySelector(s),f=q('form');
 const c={el,q,f,t};
 f.onsubmit=async e=>{e.preventDefault();const own={id:c.t.id};f.querySelectorAll('.own [name]').forEach(i=>own[i.name]=Math.round(i.value*i.dataset.per));
@@ -124,7 +124,7 @@ function rule(c,t){const r=t.rule,q=c.q,f=q('.auto form'),src=all.find(s=>s.id==
 q('.rulestate').textContent=!r.on?'':r.held?'The automatic rule waits, because somebody pressed Stop.':'Automatic: '+(src?src.name:'the sensor')+(v?', '+v.label.toLowerCase()+' '+text(v):' has no reading now')+'. Starts at '+r.startAt+u+', stops at '+r.stopAt+u+'.';
 q('.go').hidden=!r.on||!r.held;q('.off').hidden=!r.on;
 if(f.contains(document.activeElement))return;
-const o=[];all.filter(s=>!s.order).forEach(s=>s.values.forEach(v=>{if(typeof v.value=='number')o.push([s.id+':'+v.code,s.name+': '+v.label+(v.unit?' ('+v.unit+')':'')])}));
+const o=[];all.filter(s=>!s.order).forEach(s=>s.values.forEach(v=>{if(typeof v.value=='number'&&!v.said)o.push([s.id+':'+v.code,s.name+': '+v.label+(v.unit?' ('+v.unit+')':'')])}));
 if(r.on&&!o.some(x=>x[0]==r.source+':'+r.code))o.unshift([r.source+':'+r.code,(src?src.name:'Sensor '+r.source)+', no reading now']);
 const key=o.join();if(key!=c.readings){const was=f.reading.value;f.reading.textContent='';o.forEach(x=>f.reading.add(new Option(x[1],x[0])));if(was)f.reading.value=was;c.readings=key}
 if(!c.ruleFilled){if(r.on){f.reading.value=r.source+':'+r.code;f.start.value=r.startAt;f.stop.value=r.stopAt}f.agree.checked=false;c.ruleFilled=true}
@@ -151,7 +151,7 @@ if(s.sameAsValue){const b=document.createElement('button');b.type='button';b.cla
 function show(t,d){const c=cards[t.id]||(cards[t.id]=make(t)),{q,f}=c,e=f.elements,m=t.values.find(v=>v.code==t.mainCode),part=m&&m.unit=='%';c.t=t;
 q('h2').textContent=t.name;q('.big').textContent=!m?'–':part?Math.round(m.value)+'%':text(m);q('.big').style.fontSize=m&&text(m).length>7&&!part?'34px':'';
 q('.tank').style.display=part?'':'none';q('.tank i').style.height=(part?Math.max(0,Math.min(100,m.value)):0)+'%';q('.what').textContent=m?m.label:'';
-q('.note').textContent=t.refused>2?'Old messages were refused. If you replaced or wiped this sensor, forget it here.':!t.heard?(t.stale?'No report yet':''):t.stale?(t.askedLorawan?'Moved to the LoRaWAN gateway':'No recent report'+(t.alarm?'. Last heard: '+t.alarm:'')):t.alarm?t.alarm:!m?'It could not measure':t.low?'Low':t.high?'High':t.batteryLow?'Battery low. Charge it soon.':'';
+q('.note').textContent=t.refused>2?'Old messages were refused. If you replaced or wiped this sensor, forget it here.':!t.heard?(t.stale?'No report yet':''):t.stale?(t.askedLorawan?'Moved to the LoRaWAN gateway':'No recent report'+(t.alarm?'. Last heard: '+t.alarm:'')):t.alarm?t.alarm:!m?(t.order?'The unit cannot see whether the motor runs':'It could not measure'):t.low?'Low':t.high?'High':t.batteryLow?'Battery low. Charge it soon.':'';
 const has=k=>t.settings.some(s=>s.code==k)||t.values.some(v=>v.code==k);q('.orders').hidden=!t.order;
 if(t.order){q('.speedrow').hidden=!has(179)&&!has(117);q('.wayrow').hidden=!has(180)&&!has(118);
 q('.orderstate').textContent=c.refusal&&Date.now()-c.refusedAt<15000?c.refusal:orderText(t.order);q('.orderstate').style.color=t.order.state=='no_answer'||t.order.runsOnLocal&&t.order.state=='taken'?'var(--warn)':'';q('.start').disabled=!t.heard||t.stale;rule(c,t)}q('.auto').hidden=q('.cloudorders').hidden=!t.order;

@@ -21,7 +21,7 @@ int main() {
   for (const ProductKind& p : kProducts) {
     int n = 0;
     for (const guide::Product& g : guide::kGuides) n += g.code == p.code && g.repository;
-    CHECK(n == (p.code >= kStarDeltaProduct ? 0 : 1), p.name);  // those have no public repository yet
+    CHECK(n == (p.code == kStarDeltaProduct || p.code == kDriveProduct ? 0 : 1), p.name);  // those have no public repository yet
   }
 
   for (const guide::Setting& s : guide::kSettings) {
@@ -77,6 +77,8 @@ int main() {
   r.values.add(kTemperature, 180);
   CHECK(std::string(guide::reading(kAcProduct, r, 1)) == "Air going in" && std::string(guide::reading(kAcProduct, r, 2)) == "Air coming out", "AC");
   CHECK(std::string(guide::reading(999, r, 1)) == "Temperature", "unknown product");
+
+  CHECK(!guide::said({kTemperature, 5}) && std::string(guide::said({kDirection, -1})) == "Backward" && std::string(guide::said({kRefusedWhy, kResting})) == whyText(kResting), "said");
 
   std::printf(failures ? "%d checks failed\n" : "Words for every product: all checks passed\n", failures);
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

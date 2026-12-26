@@ -98,6 +98,8 @@ static const Has kProductSettings[] = {
     {sensorlink::kWaterChemistryProduct, {{sensorlink::kPeriodS, 900}, {sensorlink::kCalibratePh, 0}, {sensorlink::kCalibrateUsCm, 0}, {sensorlink::kCalibrateOrpMv, 0}}},
     {sensorlink::kWeatherProduct, {{sensorlink::kPeriodS, 600}, {sensorlink::kWindMmPerTurn, 1300}, {sensorlink::kRainUmPerTip, 200}, {sensorlink::kOffset, 0}, {sensorlink::kHeightM, 0}}},
     {sensorlink::kWellProduct, {{sensorlink::kPeriodS, 900}, {sensorlink::kEmptyMm, 10000}, {sensorlink::kFullMm, 6000}, {sensorlink::kScale, 5000}, {sensorlink::kOffset, 0}, {sensorlink::kThreshold, 20}, {sensorlink::kAlarmDelayMin, 15}}},
+    {sensorlink::kReversingProduct, {{sensorlink::kPeriodS, 60}, {sensorlink::kRestS, 10}, {sensorlink::kReversePauseS, 10}, {sensorlink::kMostStarts, 30}, {sensorlink::kLinkLossMin, 5}, {sensorlink::kProofS, 5}, {sensorlink::kMaxRunMin, 5}, {sensorlink::kMotorMa, 0}}},
+    {sensorlink::kDcMotorProduct, {{sensorlink::kPeriodS, 60}, {sensorlink::kRestS, 60}, {sensorlink::kMostStarts, 50}, {sensorlink::kLinkLossMin, 15}, {sensorlink::kProofS, 5}, {sensorlink::kMaxRunMin, 60}, {sensorlink::kNormalMa, 0}, {sensorlink::kDryPercent, 60}}},
     {sensorlink::kHeavyMotorProduct, {{sensorlink::kPeriodS, 60}, {sensorlink::kRestS, 1800}, {sensorlink::kMostStarts, 4}, {sensorlink::kLinkLossMin, 15}, {sensorlink::kProofS, 45}, {sensorlink::kMotorMa, 0}, {sensorlink::kClampAmps, 5}}},
     {sensorlink::kWindProduct, {{sensorlink::kPeriodS, 600}, {sensorlink::kWindMmPerTurn, 1300}}},
 };

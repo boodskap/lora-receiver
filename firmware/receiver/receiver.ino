@@ -406,7 +406,7 @@ String sensorJson(size_t place) {
     const sensorlink::ValueKind* k = sensorlink::valueKind(v.code);
     if (i) body += ',';
     body += "{\"code\":" + String(v.code) + ",\"name\":" + jsonText(valueName(r, i)) + ",\"label\":" + jsonText(k ? String(s.nameOf(&v)) : String("Value ") + v.code);
-    body += ",\"unit\":" + jsonText(k ? k->unit : "") + ",\"value\":" + valueJson(v) + "}";
+    body += ",\"unit\":" + jsonText(k ? k->unit : "") + ",\"value\":" + valueJson(v) + (guide::said(v) ? ",\"said\":" + jsonText(guide::said(v)) : String()) + "}";
   }
   const sensorlink::Item* alarm = s.alarm();
   body += "],\"alarm\":" + (alarm ? jsonText(s.nameOf(alarm)) : String("null")) + ",\"settings\":[";

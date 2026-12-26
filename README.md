@@ -30,7 +30,7 @@ flowchart LR
 
 ## Sensors that work with it
 
-There are 92. Each has its own repository with the print files, the program and the circuit board. All are prototypes that nobody has built yet.
+There are 95. Each has its own repository with the print files, the program and the circuit board. All are prototypes that nobody has built yet.
 
 ### Water
 
@@ -164,6 +164,9 @@ The receiver can also [give these orders](#starting-and-stopping-motors). The un
 | [Motor Starter Add-on](https://github.com/boodskap/motor-starter-addon) | Starts and stops a motor through the push-button starter it already has | Any motor with a contactor starter |
 | [Single-phase Pump Starter](https://github.com/boodskap/pump-starter-single-phase) | Starts and stops a water pump, and looks for dry running | 230 V pumps up to about 3 HP |
 | [Three-Phase Motor Starter](https://github.com/boodskap/motor-starter-three-phase) | Starts and stops a motor, and watches all three phases | Three-phase motors of about 1 to 7.5 HP |
+| [Reversing Motor Starter](https://github.com/boodskap/reversing-starter) | Runs a motor both ways and stops it at both ends | Sluice gates with a screw, greenhouse vents, fans |
+| [DC Motor Switch](https://github.com/boodskap/dc-motor-switch) | Starts and stops a DC motor, and looks for a lost load | 12, 24 or 48 V pumps, fans and blowers |
+| [Heavy Motor Link](https://github.com/boodskap/heavy-motor-link) | Asks a plant's own control to start or stop a motor. The plant decides | Heavy motors with their own control centre or PLC |
 | [Motor Button](https://github.com/boodskap/motor-button) | A battery remote with START and STOP. Its lights show what the motor really does | Any motor that has one of these units |
 
 ### Safety and health

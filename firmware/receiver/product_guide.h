@@ -4,6 +4,7 @@
 #pragma once
 #include <string.h>
 
+#include "order_link.h"
 #include "sensor_link.h"
 
 namespace guide {
@@ -107,8 +108,10 @@ static const Product kGuides[] = {
     {kPumpStarterProduct, "pump-starter-single-phase", "Fill in the rest between two starts and the most starts a day, as the pump's maker allows."},
     {kThreePhaseProduct, "motor-starter-three-phase", "Fill in the rest between two starts and the most starts a day, as the motor's maker allows."},
     {kMotorButtonProduct, "motor-button", "Fill in the number of the motor unit that this button works."},
+    {kReversingProduct, "reversing-starter", "Time how long the whole way takes, and set the longest run a little above it. Before it turns round, the motor has to stand still."},
+    {kDcMotorProduct, "dc-motor-switch", "Fill in the rest between two starts and the longest run. Set the normal current once you have seen it."},
     {kDriveProduct, nullptr, "Fill in the longest run, the longest time to come to a stand, and the speed for a start."},
-    {kHeavyMotorProduct, nullptr, "Fill in the rest between two starts and the most starts a day, as the motor's maker allows."},
+    {kHeavyMotorProduct, "heavy-motor-link", "Fill in the rest between two starts and the most starts a day, as the motor's maker allows."},
 };
 
 // How a setting is shown. What is left out comes from sensor_link.h.
@@ -300,7 +303,11 @@ static const Setting kSettings[] = {
     {kPumpStarterProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
     {kThreePhaseProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
     {kStarDeltaProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
-    {kReversingProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
+    {kReversingProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, "A little more than the whole way takes.", nullptr, 0, 0},
+    {kReversingProduct, kReversePauseS, "Stands still before it turns the other way for", nullptr, 1, "Longer than the motor takes to stop. A big fan can take minutes.", nullptr, 0, 0},
+    {kReversingProduct, kMotorMa, "Current on the motor's plate", "A", 1000, "It stops as jammed above twice this current. 0 switches that check off.", nullptr, 0, 0},
+    {kDcMotorProduct, kNormalMa, nullptr, nullptr, 1, "0 until you know it: then nothing tells of a lost load.", nullptr, 0, 0},
+    {kDcMotorProduct, kDryPercent, "Without load below this share of the normal current", nullptr, 1, nullptr, nullptr, 0, 0},
     {kDcMotorProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
     {kDriveProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
     {kDriveProduct, kProofS, "Longest time to come to a stand", nullptr, 1, nullptr, nullptr, 0, 0},
@@ -362,6 +369,7 @@ static const Reading kReadings[] = {
     {kHotWaterProduct, kRunTime, 1, "Hot for"}, {kParkingProduct, kVehicle, 1, "Bay is taken"},
     {kCameraProduct, kSwitchedOn, 1, "Takes pictures"}, {kBuzzerProduct, kSwitchedOn, 1, "Ringing"},
     {kPetFinderProduct, kMotion, 1, "Moving"}, {kHeavyMotorProduct, kRemoteAllowed, 1, "Plant chose the radio"},
+    {kDcMotorProduct, kRunningDry, 1, "Dry, or without load"}, {kDcMotorProduct, kMainsOn, 1, "24 V supply"},
 
     {kDoorProduct, kCount, 1, "Times opened"}, {kGateProduct, kCount, 1, "Times opened"},
     {kMedicineProduct, kCount, 1, "Times opened"}, {kLetterboxProduct, kCount, 1, "Visits with post"},
@@ -393,6 +401,16 @@ static const Reading kReadings[] = {
     {kTransformerProduct, kAlarm, 1, "A limit was passed"}, {kTurbidityProduct, kAlarm, 1, "Water is too cloudy"},
     {kVehicleHealthProduct, kAlarm, 1, "Battery or engine"},
 };
+
+// What the number of a reading stands for, or null for a plain number.
+inline const char* said(const Item& value) {
+  switch (value.code) {
+    case kRefusedWhy: return value.value > 0 ? whyText(static_cast<uint8_t>(value.value)) : "None was refused";
+    case kDirection: return value.value > 0 ? "Forward" : value.value < 0 ? "Backward" : "Stands still";
+    case kAtEnd: return value.value > 0 ? "At the forward end" : value.value < 0 ? "At the backward end" : "On its way";
+    default: return nullptr;
+  }
+}
 
 inline const Product* product(uint16_t code) {
   for (const Product& p : kGuides) if (p.code == code) return &p;
