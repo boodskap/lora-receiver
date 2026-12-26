@@ -16,7 +16,7 @@ constexpr size_t kLongTagSize = 8;
 constexpr size_t kKeySize = 16;
 
 enum Action : uint8_t { kTell = 0, kStop = 1, kStart = 2 };  // kTell only asks for the state
-enum Asker : uint8_t { kByPerson = 0, kByButton = 1, kByRule = 2 };
+enum Asker : uint8_t { kByPerson = 0, kByButton = 1, kByRule = 2, kByBoodskap = 3 };
 
 // The unit gives out a ticket, a random number that is good for one order. A start needs one that
 // is at most this old, so that a start which somebody caught and sends on later does nothing.
@@ -42,7 +42,7 @@ enum Result : uint8_t {
 enum Why : uint8_t {
   kNoReason = 0, kNotOnRemote, kResting, kTooManyStarts, kIsTripped, kNoSupply, kAlreadyRunning,
   kStillStopping, kRanDry, kUnitFault, kStoppedHere, kBeforeReversing, kLimitReached, kCannotDoThat, kPlantSaysNo,
-  kNoMotorChosen, kMotorSilent, kMotorNoAnswer,  // these three come from the receiver, to a button
+  kNoMotorChosen, kMotorSilent, kMotorNoAnswer, kRuleSaysEnough,  // these come from the receiver
 };
 inline const char* whyText(uint8_t why) {
   static const char* const kTexts[] = {
@@ -53,7 +53,8 @@ inline const char* whyText(uint8_t why) {
       "It has to wait before it turns the other way",
       "It has reached the end of its way", "This unit cannot do that", "The plant's own control does not allow it",
       "The receiver knows no such motor. Set the motor's number on the receiver's page", "The motor unit has not been heard lately",
-      "The motor unit did not answer, so nobody knows what it did"};
+      "The motor unit did not answer, so nobody knows what it did",
+      "The automatic rule has reached the point where the motor stops. Switch it off first"};
   return why < sizeof(kTexts) / sizeof(kTexts[0]) ? kTexts[why] : "The unit refused, for a reason this receiver does not know";
 }
 

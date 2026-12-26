@@ -323,6 +323,27 @@ The receiver can also give orders to units that switch something, such as our co
 
 An order is sent at once, repeated until the unit replies, and given up after 12 seconds for a start or 60 for a stop. Recorded or late starts are refused. [How it works](protocol/PROTOCOL.md#orders-to-motor-units).
 
+### From Boodskap, from anywhere
+
+1. Set up Boodskap as above, with the motor's Thing token.
+2. In the motor's settings, set **Orders from Boodskap** to **Only a stop** or **Start and stop**. It is off at first.
+3. On a Board, add buttons named `start` and `stop` for that Thing, or a switch named `motor`.
+
+Anybody who can use that Board can then start the motor without seeing it, so be careful whom you invite. A start that may be older than 10 seconds is refused, so that nothing starts late after the internet was away. Then press again. The Thing's `last_order_result` says what became of the order. One receiver takes orders from Boodskap for up to four motors. We have not tried this with a real Space yet.
+
+### By a sensor, such as a pump by the level in a tank
+
+Open **Automatic** in the motor's card, choose the sensor and its reading, and give a start and a stop number: 30 and 90 % to fill a tank, the other way round to empty a pit.
+
+- **The motor can then start at any time.** Put a sign at it that says so, and switch off its isolator before anybody works on it.
+- Let the sensor report every 10 minutes or more often, and stop well before the tank is full. The receiver learns of a new level only with each report, and the tank needs an overflow pipe all the same.
+- If the sensor falls silent, the motor stops. After somebody presses Stop, the rule waits until a person starts it again.
+- Every sensor and the receiver need your own `LINK_KEY` first.
+
+[All the rules in detail](protocol/PROTOCOL.md#automatic-rules)
+
+### Safety
+
 **A stop from here is not an emergency stop.** Radio can fail. Every motor needs its own isolator, protection and emergency stop, fitted by a qualified electrician, which work without this. Don't use it for lifts, hoists, or machines that people reach into.
 
 [`examples/new_motor_unit`](examples/new_motor_unit) is the starting point for such a unit. It only switches a light, so you can try orders on the table. None of this has run on real boards yet.

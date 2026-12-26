@@ -9,7 +9,7 @@
 struct OrderStatus {
   enum State : uint8_t { kNone, kSending, kTaken, kRefused, kNoAnswer };
   State state = kNone;
-  uint8_t action = 0, why = 0;
+  uint8_t action = 0, asker = 0, why = 0;
   uint16_t waitS = 0;
   uint32_t changedAtMs = 0;
 };
@@ -30,7 +30,7 @@ class Orders {
     d.status.state = OrderStatus::kSending;
     d.status.action = action;
     d.status.changedAtMs = nowMs;
-    d.asker = asker;
+    d.status.asker = asker;
     d.with = with;
     d.nonce = random;
     d.givenAt = d.nextAt = nowMs;
@@ -73,7 +73,7 @@ class Orders {
     out.ticket = d.ticket;
     out.nonce = d.nonce;
     out.action = d.status.action;
-    out.asker = d.asker;
+    out.asker = d.status.asker;
     out.with = d.with;
     return true;
   }
@@ -103,7 +103,7 @@ class Orders {
  private:
   struct Desk {
     OrderStatus status;
-    uint8_t asker = 0, tries = 0;
+    uint8_t tries = 0;
     sensorlink::Items<sensorlink::kMaxOrderItems> with;
     uint32_t ticket = 0, nonce = 0, givenAt = 0, nextAt = 0;
   };

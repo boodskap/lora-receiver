@@ -58,9 +58,9 @@ Units that start or stop something, such as a motor, have a supply of their own 
 | 4 | Ticket, from the unit's last reply |
 | 4 | Random number of the receiver, new for each order |
 | 1 | 0 tell your state, 1 stop, 2 start |
-| 1 | Who asks: 0 a person at the page, 1 a button, 2 a rule in the receiver |
-| 1 | Number of settings for this start, up to 2 |
-| 2 to 6 each | `speed_set`, `direction_set` |
+| 1 | Who asks: 0 a person at the page, 1 a button, 2 a rule in the receiver, 3 Boodskap |
+| 1 | Number of settings for this start, up to 3 |
+| 2 to 6 each | `speed_set`, `direction_set`. From a button also `motor_number` |
 | 8 | Tag, all 8 bytes of SipHash-2-4 |
 
 **Reply**, from the unit:
@@ -95,15 +95,48 @@ Units that start or stop something, such as a motor, have a supply of their own 
 | 7 | The motor is still stopping |
 | 8 | It ran dry |
 | 9 | The unit found a fault in itself |
-| 10 | It was stopped at the motor and has to be reset there |
+| 10 | It was stopped at the motor, or its protection tripped. Somebody has to turn its selector away from Remote and back |
 | 11 | It has to wait before it turns the other way |
 | 12 | It has reached the end of its way |
 | 13 | This unit cannot do that |
 | 14 | The plant's own control does not allow it |
+| 15 | The receiver knows no such motor |
+| 16 | The motor unit has not been heard lately |
+| 17 | The motor unit did not answer |
+| 18 | The automatic rule has reached the point where the motor stops |
+
+15 to 18 come from the receiver and not from the unit.
 
 The reading `refused` has the same numbers, and 0 for none. A stop is never refused.
 
 **What this does not do.** Anybody can block the radio, and then neither a start nor a stop gets through. So a unit has to stop by itself when it loses contact (`link_loss_min`), and a stop by radio is not an emergency stop. Orders do not go over LoRaWAN yet.
+
+### Orders from Boodskap
+
+If this is allowed for a motor on the receiver's page, the receiver asks the motor's Thing for commands about every 2 seconds:
+
+| Command | Value | What it does |
+|---|---|---|
+| `start` | none or `true` | Starts the motor |
+| `start` | a number from 0 to 100, or `forward` or `backward` | Starts it with this speed in percent, or this direction, if the unit can do that |
+| `stop` | none, or anything but `false` | Stops it |
+| `motor` | `true` or `false` | Starts or stops it, for a switch on the Board |
+
+Anything else does nothing. Boodskap keeps a command for an hour while nobody asks for it, and does not say when it was given. So the receiver notes its last asking that brought nothing new: any command that comes after it is younger than that. **It refuses a start that may be older than 10 seconds**, which includes all that come just after a restart or a gap in the internet. Then the order goes to the unit for at most 12 seconds, as from the page. A stop is done even when it is late.
+
+The command is only marked as done when the unit has taken the order. What became of it is sent to the Thing as `last_order` and `last_order_result`. Whether the motor runs is in its own report.
+
+### Automatic rules
+
+A rule starts a motor when a sensor's reading has come to one number and stops it at another. If the start number is the lower one it fills, otherwise it empties. [`rules.h`](../firmware/receiver/rules.h) holds the logic.
+
+- It starts the motor only at a new report of the sensor, if the motor unit has been heard lately, remote control is allowed there, and no alarm is on.
+- It stops the motor when the number is reached, and repeats that every minute while the motor still says that it runs.
+- **If the sensor falls silent it stops the motor**: after two of its report times and a minute, and after 30 minutes at the latest. A motor that a person started goes on, but stops at the stop number too.
+- After a restart of the receiver the sensor gets 30 minutes to report.
+- After a person's stop, on the page, with a button or from Boodskap, the rule waits until a person presses Start or **Continue the automatic rule**. It also remembers this without power.
+- A stop at the motor itself is up to the motor unit: it refuses starts until somebody turns its selector away from Remote and back.
+- It can't be switched on while the receiver uses the published link key, because then anybody could pose as the sensor.
 
 ## Settings
 
