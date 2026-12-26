@@ -288,6 +288,7 @@ A snug cardboard box, 145 x 140 x 100 mm inside, with pockets cut from flat ther
 | [`hardware/stl`](hardware/stl) | The printed case, and the deeper one for the circuit board (`receiver_board_*` and `receiver_button`) |
 | [`hardware/pcb`](hardware/pcb) | The optional circuit board: KiCad project, files for the board maker, parts list |
 | [`hardware/battery-pack-pcb`](hardware/battery-pack-pcb) | A charger board with a temperature sensor for the battery pack of the indoor sensors. Not made or tested |
+| [`hardware/radio-board-pcb`](hardware/radio-board-pcb) | Our own radio board, one board in the place of the XIAO and the Wio-SX1262, for a company that wants to go beyond the prototype, and [what a test lab needs to certify it](hardware/radio-board-pcb/CERTIFICATION.md). Not made, tested or certified |
 | [`tests`](tests) | Checks that need no hardware: `tests/run.sh` |
 | [`packaging`](packaging) | Cardboard box and thermocol insert: cutting files, paper patterns and the packing guide, and [common notes](packaging/COMMON.md) for all products |
 

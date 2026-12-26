@@ -1,0 +1,42 @@
+# Our own radio board, added to Seeed's nRF52 package (made from its entry for the XIAO nRF52840, package 1.1.13).
+# It keeps the XIAO's loader and USB numbers. A company that sells the board needs USB numbers of its own.
+boodskapradio.name=Boodskap radio board (RAK4630)
+boodskapradio.vid.0=0x2886
+boodskapradio.pid.0=0x8044
+boodskapradio.vid.1=0x2886
+boodskapradio.pid.1=0x0044
+boodskapradio.vid.2=0x2886
+boodskapradio.pid.2=0x0044
+boodskapradio.vid.3=0x2886
+boodskapradio.pid.3=0x8044
+boodskapradio.bootloader.tool=bootburn
+boodskapradio.upload.tool=nrfutil
+boodskapradio.upload.protocol=nrfutil
+boodskapradio.upload.use_1200bps_touch=true
+boodskapradio.upload.wait_for_upload_port=true
+boodskapradio.upload.maximum_size=811008
+boodskapradio.upload.maximum_data_size=237568
+boodskapradio.build.mcu=cortex-m4
+boodskapradio.build.f_cpu=64000000
+boodskapradio.build.board=Seeed_XIAO_nRF52840
+boodskapradio.build.core=nRF5
+boodskapradio.build.variant=Boodskap_Radio_Board
+boodskapradio.build.usb_manufacturer="Seeed"
+boodskapradio.build.usb_product="XIAO nRF52840"
+boodskapradio.build.extra_flags=-DNRF52840_XXAA {build.flags.usb}
+boodskapradio.build.ldscript=nrf52840_s140_v7.ld
+boodskapradio.build.vid=0x2886
+boodskapradio.build.pid=0x8044
+boodskapradio.menu.softdevice.s140v6=S140 7.3.0
+boodskapradio.menu.softdevice.s140v6.build.sd_name=s140
+boodskapradio.menu.softdevice.s140v6.build.sd_version=7.3.0
+boodskapradio.menu.softdevice.s140v6.build.sd_fwid=0x0123
+boodskapradio.menu.debug.l0=Level 0 (Release)
+boodskapradio.menu.debug.l0.build.debug_flags=-DCFG_DEBUG=0
+boodskapradio.menu.debug.l1=Level 1 (Error Message)
+boodskapradio.menu.debug.l1.build.debug_flags=-DCFG_DEBUG=1
+boodskapradio.menu.debug.l2=Level 2 (Full Debug)
+boodskapradio.menu.debug.l2.build.debug_flags=-DCFG_DEBUG=2
+boodskapradio.menu.debug.l3=Level 3 (Segger SystemView)
+boodskapradio.menu.debug.l3.build.debug_flags=-DCFG_DEBUG=3
+boodskapradio.menu.debug.l3.build.sysview_flags=-DCFG_SYSVIEW=1

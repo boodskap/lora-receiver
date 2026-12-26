@@ -1,0 +1,23 @@
+Comment,Designator,Footprint,Manufacturer part or type,Description,Qty,LCSC part (choose and check),Fitted by
+10uF,"C1,C6",C_0603_1608Metric,10uF X5R 10 V 0603,"Ceramic capacitor 10uF, X5R 10 V, 0603",2,,board maker or by hand
+100nF,"C2,C3",C_0402_1005Metric,100nF X7R 16 V 0402,"Ceramic capacitor 100nF, X7R 16 V, 0402",2,,board maker or by hand
+4.7uF,"C4,C5",C_0603_1608Metric,4.7uF X5R 10 V 0603,"Ceramic capacitor 4.7uF, X5R 10 V, 0603",2,,board maker or by hand
+red,D1,LED_0603_1608Metric,Red LED 0603,"Light, red: the program's",1,,board maker or by hand
+green,D2,LED_0603_1608Metric,Green LED 0603,"Light, green: charging",1,,board maker or by hand
+MBR0540,D3,D_SOD-123,MBR0540,"Schottky diode 40 V 0.5 A, SOD-123",1,,board maker or by hand
+PINS,J1,XIAO_Place_Pins,"Two 1x7 pin headers and two single pins, 2.54 mm",Pins into the sensor board,1,,board maker or by hand
+USB-C,J2,USB_C_Receptacle_HRO_TYPE-C-31-M-12,Korean Hroparts TYPE-C-31-M-12,"USB-C socket, 16 contacts",1,,board maker
+10k,"R1,R7",R_0402_1005Metric,10k 1% 0402,"Resistor 10k, 0402",2,,board maker or by hand
+1k,R2,R_0402_1005Metric,1k 1% 0402,"Resistor 1k, 0402",1,,board maker or by hand
+5.1k,"R3,R4",R_0402_1005Metric,5.1k 1% 0402,"Resistor 5.1k, 0402",2,,board maker or by hand
+11k,"R5,R6",R_0402_1005Metric,11k 1% 0402,"Resistor 11k, 0402",2,,board maker or by hand
+4.7k,R8,R_0402_1005Metric,4.7k 1% 0402,"Resistor 4.7k, 0402",1,,board maker or by hand
+1M,R9,R_0402_1005Metric,1M 1% 0402,"Resistor 1M, 0402",1,,board maker or by hand
+510k,R10,R_0402_1005Metric,510k 1% 0402,"Resistor 510k, 0402",1,,board maker or by hand
+100k,R11,R_0402_1005Metric,100k 1% 0402,"Resistor 100k, 0402",1,,board maker or by hand
+RESET,SW1,SW_SPST_B3U-1000P,Omron B3U-1000P,Small push button: press twice for the loader,1,,board maker or by hand
+RAK4630-8-SM-I,U1,RAK4630,RAK4630-8-SM-I (RAKwireless 105010),nRF52840 and SX1262 module with antenna sockets,1,,board maker or by hand
+BQ21040,U2,SOT-23-6,BQ21040DBVR,"Charger for one lithium cell, 4.2 V, SOT-23-6",1,,board maker or by hand
+LM66100,U3,SOT-363_SC-70-6,LM66100DCKR,"Lets current out of the cell only, SC-70-6",1,,board maker or by hand
+MCP1700T-3302E/TT,U4,SOT-23,MCP1700T-3302E/TT,"3.3 V regulator, 250 mA, SOT-23",1,,board maker or by hand
+USBLC6-2SC6,U5,SOT-23-6,USBLC6-2SC6,"Protection of the USB lines against static, SOT-23-6",1,,board maker or by hand
