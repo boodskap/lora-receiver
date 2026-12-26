@@ -107,6 +107,7 @@ static const Product kGuides[] = {
     {kPumpStarterProduct, "pump-starter-single-phase", "Fill in the rest between two starts and the most starts a day, as the pump's maker allows."},
     {kThreePhaseProduct, "motor-starter-three-phase", "Fill in the rest between two starts and the most starts a day, as the motor's maker allows."},
     {kMotorButtonProduct, "motor-button", "Fill in the number of the motor unit that this button works."},
+    {kDriveProduct, nullptr, "Fill in the longest run, the longest time to come to a stand, and the speed for a start."},
     {kHeavyMotorProduct, nullptr, "Fill in the rest between two starts and the most starts a day, as the motor's maker allows."},
 };
 
@@ -302,6 +303,8 @@ static const Setting kSettings[] = {
     {kReversingProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
     {kDcMotorProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
     {kDriveProduct, kMaxRunMin, "Stops by itself after", nullptr, 1, nullptr, nullptr, 0, 0},
+    {kDriveProduct, kProofS, "Longest time to come to a stand", nullptr, 1, nullptr, nullptr, 0, 0},
+    {kDriveProduct, kSpeedSet, "Speed when a start names none", "%", 10, "Below 60 % the unit starts nothing.", nullptr, 0, 0},
     {kHeavyMotorProduct, kProofS, nullptr, nullptr, 1, "The plant has to start or stop the motor within this time, its warning horn included.", nullptr, 0, 0},
     {kHeavyMotorProduct, kMotorMa, "Current on the motor's plate", "A", 1000, "0 means that no clamp is fitted.", nullptr, 0, 0},
     {kHeavyMotorProduct, kClampAmps, "Current in the motor's cable for 1 V from the clamp", nullptr, 1, "5 times the ratio of the current transformer.", nullptr, 0, 0},

@@ -356,7 +356,8 @@ void followCloudOrders() {
     const String command = m.cloudCommand;
     m.cloudCommand = "";
     if (o.asker != sensorlink::kByBoodskap) continue;  // another order took its place
-    if (o.state == OrderStatus::kTaken) tellCloud(i, o.action, "Taken. The next report says whether the motor obeyed", command);
+    if (o.state == OrderStatus::kTaken && o.runsOnLocal) tellCloud(i, o.action, "THE MOTOR RUNS ON. Its selector is not on Remote, so stop it at the motor", "");
+    else if (o.state == OrderStatus::kTaken) tellCloud(i, o.action, "Taken. The next report says whether the motor obeyed", command);
     else if (o.state == OrderStatus::kRefused) tellCloud(i, o.action, (String("Refused: ") + sensorlink::whyText(o.why)).c_str(), "");
     else if (o.state == OrderStatus::kNoAnswer) tellCloud(i, o.action, "NO ANSWER from the motor unit. Nobody knows what the motor does", "");
   }
@@ -370,7 +371,7 @@ String orderJson(size_t place) {
   const char* const names[] = {"none", "sending", "taken", "refused", "no_answer"};
   String body = String("{\"state\":\"") + names[o.state] + "\",\"action\":\"" + (o.action == sensorlink::kStart ? "start" : "stop");
   const char* const askers[] = {"page", "button", "rule", "boodskap"};
-  body += String("\",\"by\":\"") + askers[o.asker & 3] + "\",\"why\":" + jsonText(sensorlink::whyText(o.why)) + ",\"waitS\":" + o.waitS;
+  body += String("\",\"by\":\"") + askers[o.asker & 3] + "\",\"why\":" + jsonText(sensorlink::whyText(o.why)) + ",\"waitS\":" + o.waitS + ",\"runsOnLocal\":" + yesNo(o.runsOnLocal);
   return body + ",\"ageS\":" + (o.state == OrderStatus::kNone ? 0UL : static_cast<unsigned long>((millis() - o.changedAtMs) / 1000)) + "}";
 }
 

@@ -77,9 +77,11 @@ struct Sensor {
     return value ? guide::reading(saved.product, latest, value - latest.values.list) : nullptr;
   }
   bool isStale() const {
-    // Until the sensor has told its settings, and while it saves its battery: an hour.
+    // Until the sensor has told its settings, and while it saves its battery: an hour. A motor unit saves
+    // nothing while its supply is there.
     uint32_t period = settings.get(sensorlink::kPeriodS, keptPeriodS ? keptPeriodS : USUAL_PERIOD_S);
-    if ((latest.flags & sensorlink::kBatteryLow) && period < USUAL_PERIOD_S) period = USUAL_PERIOD_S;
+    const bool saves = (latest.flags & sensorlink::kBatteryLow) && !(takesOrders() && latest.values.get(sensorlink::kMainsOn, 0));
+    if (saves && period < USUAL_PERIOD_S) period = USUAL_PERIOD_S;
     return heard && ageSeconds() > period * 3 + 60;
   }
   // A motor unit. A button has a key of its own as well, but it gives orders

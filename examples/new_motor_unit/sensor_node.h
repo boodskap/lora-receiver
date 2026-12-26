@@ -128,6 +128,10 @@ const uint8_t* ownKey() __attribute__((weak));
 // SLEEP_STEP_MS, with first = true after each report, when the radio has to be told to listen
 // again. If it is there, the radio stays on.
 void whileWaiting(bool first) __attribute__((weak));
+// For units with a supply of their own: whether it is there now. While it is, a low battery is told but
+// does not make the unit save power. Or a motor would stop because its unit reports too seldom, and the
+// unit would hear no order while its radio sleeps.
+bool supplied() __attribute__((weak));
 // Further lines of the set-up over USB: the word, and what follows it. True if it was understood.
 bool obeyToo(const char* word, char* value) __attribute__((weak));
 void helpToo() __attribute__((weak));
@@ -681,7 +685,8 @@ void runNode() {
   if (Serial) setUpOverUsb();
   const uint16_t batteryMv = readBatteryMv();
   static bool early = false;  // the product asked for this round
-  if (batteryMv < BATTERY_STOP_MV && !early) {
+  const bool saves = !supplied || !supplied();  // power, when the battery is low
+  if (batteryMv < BATTERY_STOP_MV && !early && saves) {
     if (radioReady) radio.sleep();
     early = sleepFor(BATTERY_SAVE_PERIOD_S * 1000UL);
     return;
@@ -722,7 +727,7 @@ void runNode() {
   uint32_t periodS = setting(sensorlink::kPeriodS);
   // Save the battery when it is low, and when the gateway has not let the sensor in for a while.
   const bool shutOut = viaLorawan && !lorawan.isActivated() && failuresInARow >= 6;
-  if ((batteryLow || shutOut) && periodS < BATTERY_SAVE_PERIOD_S) periodS = BATTERY_SAVE_PERIOD_S;
+  if (((batteryLow && saves) || shutOut) && periodS < BATTERY_SAVE_PERIOD_S) periodS = BATTERY_SAVE_PERIOD_S;
   uint32_t waitMs = sensorlink::spreadMs(periodS, random(INT32_MAX));
   if (reportSoon) waitMs = 10000;
   reportSoon = false;

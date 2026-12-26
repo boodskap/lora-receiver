@@ -20,6 +20,7 @@ struct Unit {
   bool on = false;
   int starts = 0, stops = 0;
   bool refuse = false;
+  bool byHand = false;  // the selector is on Local and somebody runs the motor there
   UnitOrder last;
   // Returns the bytes of the reply, or none
   Bytes hear(const Bytes& in, uint32_t now) {
@@ -32,7 +33,7 @@ struct Unit {
       else { on = o.action == kStart; (on ? starts : stops)++; r.result = kOrderTaken; }
       desk.done(r);
     }
-    r.state = on ? kStateRunning : 0;
+    r.state = byHand ? kStateRunning : (on ? kStateRunning : 0) | kStateRemote;
     Bytes out(kReplySize);
     out.resize(encode(r, KEY, out.data()));
     return out;
@@ -187,6 +188,22 @@ int main() {
     wrong += a.unit.stops > 1 || (a.state() == OrderStatus::kTaken && !a.unit.stops);
   }
   CHECK(taken > 1700 && wrong == 0);
+  // A stop that the unit takes, while the motor runs past it
+  {
+    Air a;
+    a.give(kStop);
+    a.run(3000);
+    CHECK(a.state() == OrderStatus::kTaken && !a.orders.status(3).runsOnLocal);
+    a.unit.byHand = true;
+    a.give(kStop);
+    a.run(3000);
+    CHECK(a.state() == OrderStatus::kTaken && a.orders.status(3).runsOnLocal);
+    a.unit.byHand = false;
+    a.give(kStop);
+    a.run(3000);
+    CHECK(!a.orders.status(3).runsOnLocal);
+  }
+
   std::printf(failures ? "%d checks failed\n" : "Orders: all checks passed (%d of 2000 stops got through a bad link in 7 s)\n", failures ? failures : taken);
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }

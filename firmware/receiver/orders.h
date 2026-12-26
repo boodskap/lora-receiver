@@ -11,6 +11,7 @@ struct OrderStatus {
   State state = kNone;
   uint8_t action = 0, asker = 0, why = 0;
   uint16_t waitS = 0;
+  bool runsOnLocal = false;  // the unit took a stop, but somebody runs the motor by hand, past the unit
   uint32_t changedAtMs = 0;
   uint32_t number = 0;  // each order has its own, 0 for none
 };
@@ -130,6 +131,7 @@ class Orders {
     }
     d.status.why = reply.why;
     d.status.waitS = reply.waitS;
+    d.status.runsOnLocal = d.status.action == sensorlink::kStop && (reply.state & sensorlink::kStateRunning) && !(reply.state & sensorlink::kStateRemote);
     finish(d, reply.result == sensorlink::kOrderRefused ? OrderStatus::kRefused : OrderStatus::kTaken, nowMs);
     return true;
   }

@@ -132,6 +132,7 @@ late(c)}
 let watching=0;function watch(){clearInterval(watching);let n=0;watching=setInterval(()=>{tick();if(++n>=20)clearInterval(watching)},1000)}
 function orderText(o){const what=(o.action=='start'?'Start':'Stop')+({button:' by a button',rule:' by the automatic rule',boodskap:' from Boodskap'}[o.by]||''),when=' ('+ago(o.ageS)+')';
 if(o.state=='sending')return what+' is being sent...';
+if(o.state=='taken'&&o.runsOnLocal)return'THE MOTOR RUNS ON'+when+'. Its selector is not on Remote, so stop it at the motor.';
 if(o.state=='taken')return what+' was taken'+when+'. Whether the motor obeyed is in its next report.';
 if(o.state=='refused')return what+' was refused'+when+'. '+o.why+'.'+(o.waitS?' Possible in '+(o.waitS<90?o.waitS+' s':Math.ceil(o.waitS/60)+' min')+'.':'');
 if(o.state=='no_answer')return o.action=='start'?'No answer to the start'+when+'. It is not sent again. Watch the next report, as it may still have started.':'NO ANSWER TO THE STOP'+when+'. The motor may still be running. Stop it at the motor.';return''}
@@ -153,7 +154,7 @@ q('.tank').style.display=part?'':'none';q('.tank i').style.height=(part?Math.max
 q('.note').textContent=t.refused>2?'Old messages were refused. If you replaced or wiped this sensor, forget it here.':!t.heard?(t.stale?'No report yet':''):t.stale?(t.askedLorawan?'Moved to the LoRaWAN gateway':'No recent report'+(t.alarm?'. Last heard: '+t.alarm:'')):t.alarm?t.alarm:!m?'It could not measure':t.low?'Low':t.high?'High':t.batteryLow?'Battery low. Charge it soon.':'';
 const has=k=>t.settings.some(s=>s.code==k)||t.values.some(v=>v.code==k);q('.orders').hidden=!t.order;
 if(t.order){q('.speedrow').hidden=!has(179)&&!has(117);q('.wayrow').hidden=!has(180)&&!has(118);
-q('.orderstate').textContent=c.refusal&&Date.now()-c.refusedAt<15000?c.refusal:orderText(t.order);q('.orderstate').style.color=t.order.state=='no_answer'?'var(--warn)':'';q('.start').disabled=!t.heard||t.stale;rule(c,t)}q('.auto').hidden=q('.cloudorders').hidden=!t.order;
+q('.orderstate').textContent=c.refusal&&Date.now()-c.refusedAt<15000?c.refusal:orderText(t.order);q('.orderstate').style.color=t.order.state=='no_answer'||t.order.runsOnLocal&&t.order.state=='taken'?'var(--warn)':'';q('.start').disabled=!t.heard||t.stale;rule(c,t)}q('.auto').hidden=q('.cloudorders').hidden=!t.order;
 const dl=q('.values');dl.textContent='';t.values.filter(v=>v!==m).forEach(v=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=v.label;b.textContent=text(v);dl.append(a,b)});
 q('.detail').textContent=t.heard?'Heard '+ago(t.ageS)+'.'+(t.batteryMv?' Battery '+(t.batteryMv/1000).toFixed(2)+' V'+(t.charging?', charging':'')+(t.batteryLow?', low':'')+'.':'')+' Signal '+t.rssiDbm+' dBm, sent at '+t.powerDbm+' dBm.':'Not heard since the receiver started.';
 q('.cloud').textContent=cloudText(t,d);

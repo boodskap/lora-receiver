@@ -127,6 +127,22 @@ int main() {
   for (int id = 100; last.count() < MAX_SENSORS; id++) CHECK(last.add(id, 0) >= 0);
   CHECK(last.add(5000, 0) == -1);
 
+  // A low battery makes a sensor report hourly, but not a motor unit that has its supply
+  {
+    Sensor u;
+    u.saved.id = 5;
+    u.settings.add(kPeriodS, 60);
+    hear(u, {{kRunning, 1}, {kMainsOn, 1}});
+    u.latest.flags = kBatteryLow;
+    u.heardAtUs -= 600 * 1000000LL;
+    CHECK(!u.isStale());
+    u.hasKey = true;
+    u.saved.product = kMotorProduct;
+    CHECK(u.isStale());
+    u.latest.values.change(kMainsOn, 0);
+    CHECK(!u.isStale());
+  }
+
   // The home key. A sensor is taken with the shared key until it speaks with the home key once
   {
     static Sensors home;

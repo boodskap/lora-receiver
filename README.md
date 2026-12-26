@@ -344,6 +344,8 @@ The receiver can also give orders to units that switch something, such as our [m
 2. Join the receiver's Wi-Fi, open its page and enter both under **Add a motor unit or button**.
 3. After its next report, press **Start** twice, or **Stop** once.
 
+A stop from here only reaches a motor that runs by way of its unit. If its selector is on Local, the page says that the motor runs on, and it has to be stopped there.
+
 An order is sent at once, repeated until the unit replies, and given up after 12 seconds for a start or 60 for a stop. Recorded or late starts are refused. [How it works](protocol/PROTOCOL.md#orders-to-motor-units).
 
 A battery-powered [wireless button](https://github.com/boodskap/motor-button) can ask for a start or a stop as well. It is added in the same way, and its setting **Motor number** says which unit it is for. The receiver passes its wish on, asks the motor unit what came of it and tells the button, which then shows whether the motor really runs. A button only counts after the receiver has had a report from it. [How it works](protocol/PROTOCOL.md#buttons).
