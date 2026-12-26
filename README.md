@@ -6,6 +6,10 @@ It does not matter what a sensor measures. Each report says what is in it, so a 
 
 <img src="docs/images/receiver.jpg" alt="The receiver, showing a tank at 72%" width="460">
 
+![Top and bottom of the receiver's circuit board](docs/images/pcb.png)
+
+![The circuit board with the Heltec board plugged on](docs/images/pcb_assembled.png)
+
 > [!IMPORTANT]
 > This is a first prototype. The programs compile and their logic is tested on a computer, but nothing has run on real boards yet, and it has not sent to a live Boodskap Space. Have someone qualified check the design before you use it.
 
@@ -231,9 +235,7 @@ There is no soldering, only the antenna cable and USB-C power.
 
 The receiver works without this board. It adds three things: a large button, a buzzer and a red light for warnings.
 
-![Top and bottom of the receiver's circuit board](docs/images/pcb.png)
-
-![The circuit board with the Heltec board plugged on](docs/images/pcb_assembled.png)
+The pictures of the board are [at the top of this page](#lora-receiver).
 
 > [!IMPORTANT]
 > This board has been designed and checked on a computer only. Nobody has made or tested one. Have someone qualified review it before you order it.
