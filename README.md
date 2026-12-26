@@ -30,7 +30,7 @@ flowchart LR
 
 ## Sensors that work with it
 
-There are 58. Each has its own repository with the print files, the program and the circuit board. All are prototypes that nobody has built yet.
+There are 76. Each has its own repository with the print files, the program and the circuit board. All are prototypes that nobody has built yet.
 
 ### Water
 
@@ -109,6 +109,39 @@ There are 58. Each has its own repository with the print files, the program and 
 | [Power Cut Alarm](https://github.com/boodskap/power-cut-alarm) | When the electricity goes off and comes back | USB charger, battery backup |
 | [Smart Plug](https://github.com/boodskap/smart-plug) | Switches a socket, and estimates its power | USB charger, battery backup |
 | [Mains Switch](https://github.com/boodskap/mains-switch) | Switches a lamp or another small load | USB charger, battery backup |
+
+### Industry and machines
+
+| Sensor | What it tells you | Power |
+|---|---|---|
+| [Modbus Reader](https://github.com/boodskap/modbus-reader) | Up to four numbers from a meter, inverter or drive over RS485 | 10 to 36 V DC, battery backup |
+| [4-20 mA Loop Reader](https://github.com/boodskap/loop-reader) | The value of any industrial sender, such as pressure or level | Solar |
+| [Pulse and Speed Counter](https://github.com/boodskap/pulse-counter) | Pieces counted, speed, and whether a machine runs | USB rechargeable |
+| [Probe Thermometer](https://github.com/boodskap/probe-thermometer) | Temperature in an oven, freezer or pipe | USB rechargeable |
+| [Pipe Protection Probe](https://github.com/boodskap/pipe-protection) | Whether a buried steel pipe is protected from rust | Solar |
+| [Air Monitor](https://github.com/boodskap/air-monitor) | Dust, CO2, smells, temperature and humidity in a room | USB charger, battery backup |
+| [Grain Silo Probe](https://github.com/boodskap/grain-probe) | Temperature at five depths in stored grain | Solar |
+
+### Buildings, streets and rivers
+
+| Sensor | What it tells you | Power |
+|---|---|---|
+| [Concrete Temperature Sensor](https://github.com/boodskap/concrete-sensor) | Heat inside fresh concrete while it hardens | Solar |
+| [Crack Gauge](https://github.com/boodskap/crack-gauge) | How far a crack in a wall opens | Solar |
+| [Streetlight Monitor](https://github.com/boodskap/streetlight-monitor) | A street lamp that is dark at night or lit by day | Solar |
+| [Parking Sensor](https://github.com/boodskap/parking-sensor) | Whether a parking bay is taken or free | USB rechargeable |
+| [River Level Sensor](https://github.com/boodskap/river-level) | The height of a river or canal, and how fast it rises | Solar |
+| [Water Chemistry Sensor](https://github.com/boodskap/water-chemistry) | pH, conductivity, ORP and temperature of water | Solar |
+| [Turbidity Sensor](https://github.com/boodskap/turbidity-sensor) | How cloudy the water is | Solar |
+
+### Goods, tools and people on the move
+
+| Sensor | What it tells you | Power |
+|---|---|---|
+| [Asset Tracker](https://github.com/boodskap/asset-tracker) | Where a trailer or tool store stands, and when it moves | Solar |
+| [Equipment Finder](https://github.com/boodskap/equipment-finder) | Which room a tagged thing is in | USB charger, battery backup |
+| [Shipment Logger](https://github.com/boodskap/shipment-logger) | Temperature and hard shocks on the way | USB rechargeable |
+| [Guard Tour Check-in Point](https://github.com/boodskap/tour-point) | That a guard was here, or that nobody came | USB rechargeable |
 
 ### Safety and health
 
