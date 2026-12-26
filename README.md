@@ -132,6 +132,10 @@ These are uncertified proofs of concept. They do not replace a certified alarm o
 | [Remote Buzzer](https://github.com/boodskap/remote-buzzer) | Sounds in another room when a sensor has news | USB charger, battery backup |
 | [LoRa Range Tester](https://github.com/boodskap/range-tester) | Whether a sensor would be heard at a place | USB rechargeable |
 
+### A gateway for LoRaWAN
+
+The [Solar LoRaWAN Gateway](https://github.com/boodskap/lorawan-gateway) is for places without this receiver, such as a farm or a whole street. It runs on sunlight and passes the readings of sensors that are set to LoRaWAN over 4G or Wi-Fi to The Things Network or your own ChirpStack server. The sensors need LoRaWAN keys for that. Like the sensors, it is a prototype that nobody has built yet.
+
 ### Extra power for the solar products
 
 The [Wind Charger](https://github.com/boodskap/wind-charger) is a small windmill that plugs into a sensor's solar socket. It is meant for open, windy places with little sun, and does not report anything itself. Between houses it usually gives too little.
@@ -266,7 +270,7 @@ A sensor on another board only has to speak the same [radio protocol](protocol/P
 
 ## Limits and cautions
 
-- **Not a LoRaWAN gateway.** Sensors send to this receiver in their own simple format. For LoRaWAN you need a gateway and a network server.
+- **Not a LoRaWAN gateway.** Sensors send to this receiver in their own simple format. For LoRaWAN you need a gateway, such as our [solar one](https://github.com/boodskap/lorawan-gateway), and a network server.
 - **Not an alarm.** Reports can get lost, and a warning only shows on the display and the web page, and beeps if you built the circuit board. Do not rely on it where people could get hurt.
 - **Not secret.** Reports are signed, so they cannot be forged without your key, but anybody in range can read them. LoRaWAN encrypts them.
 - **One at a time.** Two sensors that send at the same moment disturb each other. They try again after a random wait, and few sensors with long pauses work best. Range and the number of sensors have not been tested.
