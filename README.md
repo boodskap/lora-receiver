@@ -157,7 +157,7 @@ There are 90. Each has its own repository with the print files, the program and 
 
 ### Motor units
 
-The receiver can also [give these orders](#starting-and-stopping-motors). They work bought, rated starters through 24 V control circuits, and an electrician has to fit them. A stop by radio is not an emergency stop.
+The receiver can also [give these orders](#starting-and-stopping-motors). They only work bought, rated relays and starters, never the motor's own power, and a licensed electrician has to wire them. A stop by radio is not an emergency stop.
 
 | Product | What it does | For |
 |---|---|---|
