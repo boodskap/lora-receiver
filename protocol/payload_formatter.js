@@ -44,7 +44,9 @@ var VALUES = {
   153: ["tyre_5", "_kpa", 0], 154: ["tyre_6", "_kpa", 0], 155: ["tyre_low", "", 0, true], 156: ["tyre_temperature_1", "_c", 0], 157: ["tyre_temperature_2", "_c", 0],
   158: ["tyre_temperature_3", "_c", 0], 159: ["tyre_temperature_4", "_c", 0], 160: ["tyre_temperature_5", "_c", 0], 161: ["tyre_temperature_6", "_c", 0], 162: ["phase_1", "_a", 1],
   163: ["phase_2", "_a", 1], 164: ["phase_3", "_a", 1], 165: ["tag_1", "_dbm", 0], 166: ["tag_2", "_dbm", 0], 167: ["tag_3", "_dbm", 0],
-  168: ["tag_4", "_dbm", 0], 169: ["tag_5", "_dbm", 0], 170: ["tag_6", "_dbm", 0], 171: ["lean_x", "_degrees", 2], 172: ["lean_y", "_degrees", 2]
+  168: ["tag_4", "_dbm", 0], 169: ["tag_5", "_dbm", 0], 170: ["tag_6", "_dbm", 0], 171: ["lean_x", "_degrees", 2], 172: ["lean_y", "_degrees", 2],
+  173: ["remote_allowed", "", 0, true], 174: ["tripped", "", 0, true], 175: ["not_obeyed", "", 0, true], 176: ["refused", "", 0], 177: ["starts_24h", "", 0],
+  178: ["supply_fault", "", 0, true], 179: ["speed", "_percent", 1], 180: ["direction", "", 0], 181: ["ask_motor", "", 0]
 };
 var SETTINGS = {
   period_s: [1, 60, 43200], empty_mm: [2, 31, 100000], full_mm: [3, 30, 99999], capacity_litres: [4, 1, 1000000],
@@ -71,7 +73,9 @@ var SETTINGS = {
   low_water_oxygen: [94, 1, 200], salinity_ppt: [95, 0, 45], still_alarm_min: [96, 10, 10080], gas_type: [97, 1, 4], high_gas_ppb: [98, 10, 1000000],
   low_air_oxygen: [99, 100, 209], high_air_oxygen: [100, 209, 300], tag_number_1: [101, 0, 16777215], tag_number_2: [102, 0, 16777215], tag_number_3: [103, 0, 16777215],
   tag_number_4: [104, 0, 16777215], tag_number_5: [105, 0, 16777215], tag_number_6: [106, 0, 16777215], calibrate_ph: [107, 0, 1400], calibrate_us_cm: [108, 0, 200000],
-  calibrate_orp_mv: [109, -1000, 1000], calibrate: [110, 0, 1000000], cell_pa_per_ppm: [111, 1, 10000000], expansion: [112, 0, 50]
+  calibrate_orp_mv: [109, -1000, 1000], calibrate: [110, 0, 1000000], cell_pa_per_ppm: [111, 1, 10000000], expansion: [112, 0, 50],
+  rest_s: [113, 0, 7200], most_starts: [114, 1, 500], link_loss_min: [115, 0, 1440], proof_s: [116, 1, 120], speed_set: [117, 0, 1000],
+  direction_set: [118, -1, 1], motor_ma: [119, 0, 2000000], motor_number: [120, 0, 65535]
 };
 
 // Reads a code and its value, 7 bits at a time, from b at position i. Returns null if it is cut off.

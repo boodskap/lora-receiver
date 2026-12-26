@@ -14,6 +14,8 @@
 
 #include "boodskap_sender.h"
 #include "config.h"
+#include "order_link.h"
+#include "orders.h"
 #include "sensor_link.h"
 #include "sensors.h"
 #include "warner.h"
@@ -34,6 +36,7 @@ Preferences store;
 Sensors sensors;
 BoodskapSender boodskap;
 Warner warner;
+Orders orders;
 
 struct Settings {
   String homeSsid, homePass, apPass;
@@ -57,6 +60,7 @@ const char* const WEB_USER = "receiver";
 
 void IRAM_ATTR onPacket() { packetWaiting = true; }
 void handlePacket();
+void sendOrders();
 
 void loadSettings() {
   store.begin("receiver", false);
@@ -231,6 +235,15 @@ String jsonText(const String& text) {
   return out + "\"";
 }
 
+// How the last order to a motor unit went, for the web page.
+String orderJson(size_t place) {
+  const OrderStatus& o = orders.status(place);
+  const char* const names[] = {"none", "sending", "taken", "refused", "no_answer"};
+  String body = String("{\"state\":\"") + names[o.state] + "\",\"action\":\"" + (o.action == sensorlink::kStart ? "start" : "stop");
+  body += "\",\"why\":" + jsonText(sensorlink::whyText(o.why)) + ",\"waitS\":" + o.waitS;
+  return body + ",\"ageS\":" + (o.state == OrderStatus::kNone ? 0UL : static_cast<unsigned long>((millis() - o.changedAtMs) / 1000)) + "}";
+}
+
 String sensorJson(size_t place) {
   const Sensor& s = sensors[place];
   const sensorlink::Report& r = s.latest;
@@ -248,6 +261,7 @@ String sensorJson(size_t place) {
   body += "\"name\":" + jsonText(s.saved.name);
   body += ",\"warnBelow\":" + (s.saved.warnBelow ? String(s.saved.lowLimit, 2) : String("null"));
   body += ",\"warnAbove\":" + (s.saved.warnAbove ? String(s.saved.highLimit, 2) : String("null"));
+  body += ",\"order\":" + (s.hasKey ? orderJson(place) : String("null"));
   body += ",\"values\":[";
   for (size_t i = 0; s.heard && i < r.values.count; i++) {
     const sensorlink::Item& v = r.values.list[i];
@@ -287,6 +301,7 @@ void sendSensors() {
   bool first = true;
   for (size_t i = 0; i < MAX_SENSORS; i++) {
     if (packetWaiting) handlePacket();  // a sensor waits only a second for its answer
+    sendOrders();
     if (!sensors[i].used()) continue;
     server.sendContent((first ? "" : ",") + sensorJson(i));
     first = false;
@@ -395,11 +410,70 @@ void forgetSensor() {
   const int place = placeFromRequest();
   if (place < 0) return;
   sensors.forget(place);
+  orders.forget(place);
   sendToBoodskap(place);
   turnedAway = 0;
   if (screen == place) screen = WIFI_SCREEN;
   server.send(200, "text/plain", "Forgotten. It comes back as a new one if it reports again.");
   draw();
+}
+
+// Adds a unit that has a key of its own, such as a motor unit, or gives a known one its new key.
+void addUnit() {
+  if (!mayChange()) return;
+  // The key goes through the air as it is, so only by way of the receiver's own Wi-Fi.
+  if (server.client().localIP() != WiFi.softAPIP()) return refuse("For this, join the receiver's own Wi-Fi, SensorReceiver.");
+  int32_t id;
+  uint8_t key[sensorlink::kKeySize];
+  if (!readWhole(server.arg("id"), id) || id < 1 || id > 65535) return refuse("The number must be from 1 to 65535.");
+  if (!sensorlink::parseHex(server.arg("key").c_str(), key, sizeof(key))) return refuse("The key must have 32 digits, from 0 to 9 and A to F.");
+  int place = sensors.find(id);
+  if (place >= 0 && !sensors[place].hasKey) return refuse("A sensor has this number already. Forget it first, or give the unit another number.");
+  if (place >= 0) {
+    // A new key belongs to a unit that was wiped, and then its numbers start again.
+    const String name = sensors[place].saved.name;
+    sensors.forget(place);
+    orders.forget(place);
+    place = sensors.add(id, sensorlink::kMotorProduct);
+    if (place >= 0) {
+      strlcpy(sensors[place].saved.name, name.c_str(), sizeof(sensors[place].saved.name));
+      sensors.save(place);
+    }
+    sendToBoodskap(place);
+  } else {
+    place = sensors.add(id, sensorlink::kMotorProduct);
+  }
+  if (place < 0) return refuse("There is no room for another unit.");
+  if (!sensors.saveKey(place, key)) {
+    sensors.forget(place);
+    return server.send(500, "text/plain", "The receiver could not keep the key.");
+  }
+  server.send(200, "text/plain", "Added. It can be used after its next report.");
+}
+
+void giveOrder() {
+  if (!mayChange()) return;
+  const int place = placeFromRequest();
+  if (place < 0) return;
+  const Sensor& s = sensors[place];
+  const String action = server.arg("action");
+  if (!s.hasKey) return refuse("This sensor does not take orders.");
+  if (action != "start" && action != "stop") return refuse("The order must be start or stop.");
+  const bool start = action == "start";
+  // A start only when it is known how things stand. A stop is always tried.
+  if (start && (!s.heard || s.isStale())) return refuse("This unit has not been heard lately, so it is not started.");
+  sensorlink::Items<sensorlink::kMaxOrderItems> with;
+  for (const uint8_t code : {sensorlink::kSpeedSet, sensorlink::kDirectionSet}) {
+    const String field = sensorlink::settingKind(code)->name;
+    if (!start || !server.hasArg(field)) continue;
+    int32_t value;
+    if (!readWhole(server.arg(field), value) || !sensorlink::settingInRange(code, value)) return refuse("The speed or the direction is out of range.");
+    with.add(code, value);
+  }
+  if (!orders.give(place, start ? sensorlink::kStart : sensorlink::kStop, sensorlink::kByPerson, with, millis(), esp_random())) {
+    return refuse("A stop is still on its way.");
+  }
+  server.send(202, "text/plain", start ? "Starting..." : "Stopping...");
 }
 
 void saveReceiver() {
@@ -459,7 +533,7 @@ void answer(Sensor& s, const sensorlink::Report& report) {
   a.settings = s.saved.wanted;
   a.describe = s.settings.count == 0;  // not told since this receiver started
   uint8_t out[sensorlink::kMaxAnswerSize];
-  const size_t size = sensorlink::encode(a, LINK_KEY, out);
+  const size_t size = sensorlink::encode(a, s.hasKey ? s.key : LINK_KEY, out);
   delay(40);  // the sensor needs a moment to start listening
   radio.transmit(out, size);
   if (s.wantLorawan) {
@@ -504,6 +578,10 @@ void handleReport(const sensorlink::Report& report) {
   sensors.accept(place, report.sequence);
   s.latest = report;
   s.heard = true;
+  if (s.hasKey && s.saved.product != report.product) {
+    s.saved.product = report.product;
+    changed = true;
+  }
   if (s.chooseMain() || changed) sensors.save(place);
   s.heardAtUs = esp_timer_get_time();
   s.refused = 0;
@@ -518,9 +596,30 @@ void handlePacket() {
   radioHeardAt = millis();
   uint8_t data[sensorlink::kMaxReportSize];
   const size_t size = radio.getPacketLength();
-  sensorlink::Report report;
-  if (size > 0 && size <= sizeof(data) && radio.readData(data, size) == RADIOLIB_ERR_NONE && sensorlink::decode(data, size, LINK_KEY, report)) handleReport(report);
+  if (size > 0 && size <= sizeof(data) && radio.readData(data, size) == RADIOLIB_ERR_NONE) {
+    // A unit with a key of its own is only believed with that key.
+    const int place = sensors.find(sensorlink::claimedNode(data, size));
+    const bool ownKey = place >= 0 && sensors[place].hasKey;
+    sensorlink::Report report;
+    sensorlink::UnitReply reply;
+    if (sensorlink::decode(data, size, ownKey ? sensors[place].key : LINK_KEY, report)) handleReport(report);
+    else if (ownKey && sensorlink::decode(data, size, sensors[place].key, reply)) orders.replied(place, reply, millis(), esp_random());
+  }
   packetWaiting = false;  // sending the answer also raises the interrupt
+  radioReady = radio.startReceive() == RADIOLIB_ERR_NONE;
+}
+
+// Sends the next order that is due, if there is one.
+void sendOrders() {
+  size_t place;
+  sensorlink::UnitOrder order;
+  if (!radioReady || packetWaiting || !orders.due(millis(), esp_random(), place, order)) return;
+  order.nodeId = sensors[place].saved.id;
+  uint8_t out[sensorlink::kMaxOrderSize];
+  const size_t size = sensorlink::encode(order, sensors[place].key, out);
+  radio.transmit(out, size);
+  orders.sent(place, millis());
+  packetWaiting = false;  // sending raises the interrupt as well
   radioReady = radio.startReceive() == RADIOLIB_ERR_NONE;
 }
 
@@ -579,6 +678,8 @@ void setup() {
   server.on("/api/sensors", HTTP_GET, sendSensors);
   server.on("/api/sensor", HTTP_POST, saveSensor);
   server.on("/api/forget", HTTP_POST, forgetSensor);
+  server.on("/api/unit", HTTP_POST, addUnit);
+  server.on("/api/order", HTTP_POST, giveOrder);
   server.on("/api/receiver", HTTP_POST, saveReceiver);
   const char* wanted[] = {"X-Receiver"};
   server.collectHeaders(wanted, 1);
@@ -616,6 +717,7 @@ uint64_t troubledSensors(bool& someMissing) {
 void loop() {
   esp_task_wdt_reset();
   if (packetWaiting) handlePacket();
+  sendOrders();
   lookAfterRadio();
   server.handleClient();
 

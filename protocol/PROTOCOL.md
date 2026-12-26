@@ -42,6 +42,69 @@ A **reading or a setting** is a code of one byte and a whole number. The number 
 
 **Sequence numbers** only go up, also across restarts: the upper half counts restarts and is kept in flash. The receiver answers a repeated number again, but counts it once, and ignores lower ones.
 
+## Orders to motor units
+
+Units that start or stop something, such as a motor, have a supply of their own and listen all the time, so an order goes out at once instead of waiting for a report. [`order_link.h`](order_link.h) reads and writes these messages and holds the unit's side of the rules. The radio settings are the same.
+
+**A key for each unit.** Such a unit makes a random 16-byte key at its first start and shows it only over USB. It is typed into the receiver's page together with the unit's number. All its messages use this key in place of `LINK_KEY`, its reports too, so neither another sensor nor anybody who knows `LINK_KEY` can speak for it or give it orders.
+
+**Order**, from the receiver:
+
+| Bytes | What |
+|---|---|
+| 1 | `0x4F` |
+| 1 | Version, 1 |
+| 2 | The unit's number |
+| 4 | Ticket, from the unit's last reply |
+| 4 | Random number of the receiver, new for each order |
+| 1 | 0 tell your state, 1 stop, 2 start |
+| 1 | Who asks: 0 a person at the page, 1 a button, 2 a rule in the receiver |
+| 1 | Number of settings for this start, up to 2 |
+| 2 to 6 each | `speed_set`, `direction_set` |
+| 8 | Tag, all 8 bytes of SipHash-2-4 |
+
+**Reply**, from the unit:
+
+| Bytes | What |
+|---|---|
+| 1 | `0x52` |
+| 1 | Version, 1 |
+| 2 | The unit's number |
+| 4 | The receiver's random number, from the order |
+| 4 | Ticket for the next order |
+| 1 | 0 told, 1 use the new ticket, 2 taken, 3 refused |
+| 1 | Why it was refused |
+| 1 | State now: 1 running, 2 remote control allowed, 4 tripped |
+| 2 | Seconds until a start would be possible, 0 if not known |
+| 8 | Tag, 8 bytes |
+
+**Tickets** keep out old orders. A ticket is a random number that is good for one order. For a start it must also be no more than 5 seconds old. An order with any other ticket does nothing: the unit replies with a new ticket, and the receiver sends the order again with that one. So a start usually takes two rounds and a stop one, a recorded order is worthless, and a start that somebody holds back is worthless after 5 seconds.
+
+**Repeats.** If no reply comes, the receiver sends the same order again. The unit does it once and repeats its reply. A start is tried for 12 seconds and a stop for 60, and after that the receiver says that there was no answer. It never sends a start later by itself.
+
+**Taken is not done.** Whether the motor runs is only known from the unit's next report, from the starter's own contact and the current. If the motor does not do as it was told in the time of `proof_s`, the unit reports `not_obeyed`.
+
+| Why | Meaning |
+|---|---|
+| 1 | The selector at the motor is not on Remote |
+| 2 | The motor has to rest first |
+| 3 | Too many starts in 24 hours |
+| 4 | The motor's protection has tripped |
+| 5 | The supply is missing or faulty |
+| 6 | The motor is already running |
+| 7 | The motor is still stopping |
+| 8 | It ran dry |
+| 9 | The unit found a fault in itself |
+| 10 | It was stopped at the motor and has to be reset there |
+| 11 | It has to wait before it turns the other way |
+| 12 | It has reached the end of its way |
+| 13 | This unit cannot do that |
+| 14 | The plant's own control does not allow it |
+
+The reading `refused` has the same numbers, and 0 for none. A stop is never refused.
+
+**What this does not do.** Anybody can block the radio, and then neither a start nor a stop gets through. So a unit has to stop by itself when it loses contact (`link_loss_min`), and a stop by radio is not an emergency stop. Orders do not go over LoRaWAN yet.
+
 ## Settings
 
 A sensor sends all its settings with its first report after a restart, after a change, and when it is asked to. This is how the receiver learns what it can change. The receiver sends the wanted values with every answer until the sensor reports them back. After five tries it gives up and says so on the web page.
@@ -224,6 +287,15 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 170 | `tag_6_dbm` | Signal of tag 6 | dBm | 1 |
 | 171 | `lean_x_degrees` | Leans along X | ° | 0.01 |
 | 172 | `lean_y_degrees` | Leans along Y | ° | 0.01 |
+| 173 | `remote_allowed` | Remote control allowed | yes or no |  |
+| 174 | `tripped` | Tripped | yes or no, a yes is an alarm |  |
+| 175 | `not_obeyed` | Motor did not do as it was told | yes or no, a yes is an alarm |  |
+| 176 | `refused` | Why the last start was refused | number | 1 |
+| 177 | `starts_24h` | Starts in 24 hours | number | 1 |
+| 178 | `supply_fault` | Fault in the supply | yes or no, a yes is an alarm |  |
+| 179 | `speed_percent` | Speed | % | 0.1 |
+| 180 | `direction` | Direction | number | 1 |
+| 181 | `ask_motor` | Asks the motor to stop (1) or start (2) | number | 1 |
 
 ## Setting codes
 
@@ -341,6 +413,14 @@ A reading that could not be taken is left out. If a sensor sends the same code t
 | 110 | `calibrate` | Calibrate: true value x 100 where the probe is now, 0 for none |  | 0 to 1000000 |
 | 111 | `cell_pa_per_ppm` | Gas cell's output, from its certificate | pA/ppm | 1 to 10000000 |
 | 112 | `expansion` | Heat growth of the gauge | um/m for 1 °C | 0 to 50 |
+| 113 | `rest_s` | Least rest between two starts | s | 0 to 7200 |
+| 114 | `most_starts` | Most starts in 24 hours |  | 1 to 500 |
+| 115 | `link_loss_min` | Stop after so long without the receiver, 0 to keep running | minutes | 0 to 1440 |
+| 116 | `proof_s` | Time to prove a start or a stop | s | 1 to 120 |
+| 117 | `speed_set` | Speed | 1/10 % | 0 to 1000 |
+| 118 | `direction_set` | Direction: 1 forward, -1 backward, 0 none |  | -1 to 1 |
+| 119 | `motor_ma` | Current on the motor's plate | mA | 0 to 2000000 |
+| 120 | `motor_number` | Number of the motor unit it controls, 0 for none |  | 0 to 65535 |
 
 ## Product codes
 
@@ -436,6 +516,15 @@ They only give a new sensor its first name on the receiver.
 | 86 | Parking |
 | 87 | Equipment |
 | 88 | Tour point |
+| 89 | Motor |
+| 90 | Pump starter |
+| 91 | Three-phase motor |
+| 92 | Motor button |
+| 93 | Star-delta |
+| 94 | Reversing motor |
+| 95 | DC motor |
+| 96 | Drive |
+| 97 | Heavy motor |
 
 ## Adding a code
 

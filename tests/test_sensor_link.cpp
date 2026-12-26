@@ -99,6 +99,10 @@ int main() {
   // The tables: codes match their names and none is there twice
   for (const ValueKind& k : kValueKinds) CHECK(valueKind(k.code) == &k);
   for (const SettingKind& k : kSettingKinds) CHECK(settingKind(k.code) == &k && settingKind(k.name) == &k && k.lowest < k.highest);
+  uint16_t product = 0;
+  for (const ProductKind& k : kProducts) CHECK(k.code == ++product);
+  CHECK(product == kHeavyMotorProduct && valueKind(kAskMotor) == &kValueKinds[sizeof(kValueKinds) / sizeof(kValueKinds[0]) - 1]);
+  CHECK(settingKind(kMotorNumber) == &kSettingKinds[sizeof(kSettingKinds) / sizeof(kSettingKinds[0]) - 1]);
   CHECK(!strcmp(valueKind(kLiquidPressure)->name, "liquid_pressure") && !strcmp(settingKind(kThreshold)->name, "threshold") && !strcmp(valueKind(kSoilMoisture)->name, "soil_moisture"));
 
   std::printf(failures ? "%d checks failed\n" : "Sensor link: all checks passed\n", failures);

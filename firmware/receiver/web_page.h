@@ -20,7 +20,8 @@ main{max-width:1000px;margin:auto;padding:20px 16px 40px}h1{font-size:20px;margi
 label{display:block;margin:12px 0 4px;color:var(--soft);font-size:14px}label.row{display:flex;gap:9px;align-items:center;color:var(--ink);font-size:16px}label.row input{width:20px;height:20px}
 input,select{width:100%;padding:11px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
 button{width:100%;margin-top:16px;padding:13px;font-size:16px;font-weight:600;border:0;border-radius:9px;background:var(--button);color:#fff;cursor:pointer}
-button.plain{background:none;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}button.plain{background:none;color:var(--ink);border:1px solid var(--line)}
+.orders{margin-bottom:12px}.orders div:first-child{display:flex;gap:10px}.orders button{margin:0}button.stop{background:#b3261e}
 .use{width:auto;padding:7px 11px;margin:8px 8px 0 0;font-size:14px}details{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}summary{font-weight:600;cursor:pointer}.card.top{border-color:var(--warn)}
 :focus-visible{outline:3px solid var(--water);outline-offset:2px}
 </style></head><body><main><h1>Sensors</h1>
@@ -34,9 +35,18 @@ button.plain{background:none;color:var(--ink);border:1px solid var(--line)}
 <label class="row" style="margin-top:20px"><input type="checkbox" id="boodskap" name="boodskap" value="1">Send readings to Boodskap</label>
 <label for="space">Space address</label><input id="space" name="space" type="url" maxlength="200" placeholder="https://" autocomplete="off" spellcheck="false">
 <div class="soft small">Needs the home Wi-Fi. In Boodskap, make one Thing for each sensor and open "Show the code" on its page: the Space address is the same for all of them, and each has its own Thing token. The token goes into that sensor's settings above.</div>
-<button>Save</button><div class="soft" data-said role="status"></div></form></main>
+<button>Save</button><div class="soft" data-said role="status"></div></form>
+<form class="card" id="unit"><details style="border:0;margin:0;padding:0"><summary>Add a motor unit</summary>
+<div class="soft small">A unit that can start and stop something has a key of its own. Connect it by USB, open the serial port and type <b>key</b>. Do this on the receiver's own Wi-Fi.</div>
+<label for="unitid">Number</label><input id="unitid" name="id" type="number" min="1" max="65535" required>
+<label for="unitkey">Key</label><input id="unitkey" name="key" maxlength="60" required autocomplete="off" spellcheck="false">
+<button>Add</button><div class="soft" data-said role="status"></div></details></form></main>
 <template id="card"><section class="card"><h2></h2>
 <div class="level"><div class="tank"><i></i></div><div><div class="big"></div><div class="soft what"></div><div class="note"></div></div></div>
+<div class="orders" hidden><div><button type="button" class="stop">Stop</button><button type="button" class="start">Start</button></div>
+<label class="speedrow" hidden>Speed for the next start (%)<input class="speed" type="number" min="0" max="100" step="0.1"></label>
+<label class="wayrow" hidden>Direction for the next start<select class="way"><option value="1">Forward</option><option value="-1">Backward</option></select></label>
+<div class="small orderstate" role="status"></div></div>
 <svg viewBox="0 0 300 64" preserveAspectRatio="none" role="img"></svg>
 <div class="soft small chartnote"></div><dl class="values"></dl><div class="soft small detail" style="margin-top:10px"></div><div class="soft small cloud"></div>
 <details><summary>Settings</summary><form>
@@ -53,7 +63,7 @@ button.plain{background:none;color:var(--ink);border:1px solid var(--line)}
 <script>
 const $=i=>document.getElementById(i),cards={};let filled=false;
 const ago=s=>s<90?s+' s ago':s<5400?Math.round(s/60)+' min ago':Math.round(s/3600)+' h ago';
-async function post(url,form,extra){const body=new URLSearchParams(new FormData(form));for(const k in extra)body.set(k,extra[k]);
+async function post(url,form,extra){const body=new URLSearchParams(form?new FormData(form):'');for(const k in extra)body.set(k,extra[k]);
 try{const r=await fetch(url,{method:'POST',headers:{'X-Receiver':'1'},body});return[r.ok,r.status==401?'The password is the one on the receiver\'s display, the user name is receiver.':await r.text()]}
 catch(e){return[false,'The receiver is not answering.']}}
 function cloudText(t,d){if(!d.boodskapOn)return'';const c=t.cloud;if(!t.tokenSet)return'Boodskap: no Thing token yet.';
@@ -71,7 +81,19 @@ f.onsubmit=async e=>{e.preventDefault();const own={id:c.t.id};f.querySelectorAll
 const[ok,said]=await post('/api/sensor',f,own);q('[data-said]').textContent=said;if(ok){c.filled=false;tick()}};
 let sure=false;q('.forget').onclick=async e=>{if(!sure){sure=true;e.target.textContent='Press again to forget its settings';return}
 const[ok,said]=await post('/api/forget',f,{id:c.t.id});if(ok)tick();else q('[data-said]').textContent=said};
+const order=async(action,extra)=>{q('.orderstate').textContent='Sending...';const[ok,said]=await post('/api/order',null,{id:c.t.id,action,...extra});c.refusal=ok?'':said;c.refusedAt=Date.now();q('.orderstate').textContent=said;if(ok)watch()};
+let armed=0;const start=q('.start');q('.stop').onclick=()=>{armed=0;start.textContent='Start';order('stop')};
+// A start is asked twice, so that a slip of the finger starts nothing
+start.onclick=()=>{if(Date.now()-armed>5000){armed=Date.now();start.textContent='Press again to start';setTimeout(()=>{if(Date.now()-armed>=5000)start.textContent='Start'},5100);return}
+armed=0;start.textContent='Start';const x={};
+if(!q('.speedrow').hidden&&q('.speed').value!=='')x.speed_set=Math.round(q('.speed').value*10);if(!q('.wayrow').hidden)x.direction_set=q('.way').value;order('start',x)};
 $('sensors').append(el);return c}
+let watching=0;function watch(){clearInterval(watching);let n=0;watching=setInterval(()=>{tick();if(++n>=20)clearInterval(watching)},1000)}
+function orderText(o){const what=o.action=='start'?'Start':'Stop',when=' ('+ago(o.ageS)+')';
+if(o.state=='sending')return what+' is being sent...';
+if(o.state=='taken')return what+' was taken'+when+'. Whether the motor obeyed is in its next report.';
+if(o.state=='refused')return what+' was refused'+when+'. '+o.why+'.'+(o.waitS?' Possible in '+(o.waitS<90?o.waitS+' s':Math.ceil(o.waitS/60)+' min')+'.':'');
+if(o.state=='no_answer')return o.action=='start'?'No answer to the start'+when+'. It is not sent again. Watch the next report, as it may still have started.':'NO ANSWER TO THE STOP'+when+'. The motor may still be running. Stop it at the motor.';return''}
 // One field for each setting that the sensor says it has
 function fields(c){const own=c.q('.own');own.textContent='';
 c.t.settings.forEach(s=>{const minutes=s.code==1,l=document.createElement('label'),i=document.createElement('input'),k=minutes?60:1;
@@ -81,6 +103,9 @@ function show(t,d){const c=cards[t.id]||(cards[t.id]=make(t)),{q,f}=c,e=f.elemen
 q('h2').textContent=t.name;q('.big').textContent=!m?'–':part?Math.round(m.value)+'%':text(m);q('.big').style.fontSize=m&&text(m).length>7&&!part?'34px':'';
 q('.tank').style.display=part?'':'none';q('.tank i').style.height=(part?Math.max(0,Math.min(100,m.value)):0)+'%';q('.what').textContent=m?m.label:'';
 q('.note').textContent=t.refused>2?'Old messages were refused. If you replaced or wiped this sensor, forget it here.':!t.heard?(t.stale?'No report yet':''):t.stale?(t.askedLorawan?'Moved to the LoRaWAN gateway':'No recent report'+(t.alarm?'. Last heard: '+t.alarm:'')):t.alarm?t.alarm:!m?'It could not measure':t.low?'Low':t.high?'High':t.batteryLow?'Battery low. Charge it soon.':'';
+const has=k=>t.settings.some(s=>s.code==k)||t.values.some(v=>v.code==k);q('.orders').hidden=!t.order;
+if(t.order){q('.speedrow').hidden=!has(179)&&!has(117);q('.wayrow').hidden=!has(180)&&!has(118);
+q('.orderstate').textContent=c.refusal&&Date.now()-c.refusedAt<15000?c.refusal:orderText(t.order);q('.orderstate').style.color=t.order.state=='no_answer'?'var(--warn)':'';q('.start').disabled=!t.heard||t.stale}
 const dl=q('.values');dl.textContent='';t.values.filter(v=>v!==m).forEach(v=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=v.label;b.textContent=text(v);dl.append(a,b)});
 q('.detail').textContent=t.heard?'Heard '+ago(t.ageS)+'.'+(t.batteryMv?' Battery '+(t.batteryMv/1000).toFixed(2)+' V'+(t.charging?', charging':'')+(t.batteryLow?', low':'')+'.':'')+' Signal '+t.rssiDbm+' dBm, sent at '+t.powerDbm+' dBm.':'Not heard since the receiver started.';
 q('.cloud').textContent=cloudText(t,d);
@@ -104,5 +129,6 @@ $('empty').hidden=d.sensors.length>0;
 for(const id in cards)if(!d.sensors.some(t=>t.id==id)){cards[id].el.remove();delete cards[id]}
 d.sensors.forEach(t=>show(t,d))}
 $('receiver').onsubmit=async e=>{e.preventDefault();const f=e.target,[ok,said]=await post('/api/receiver',f);f.querySelector('[data-said]').textContent=said;if(ok){$('pass').value='';filled=false;tick()}};
+$('unit').onsubmit=async e=>{e.preventDefault();const f=e.target,[ok,said]=await post('/api/unit',f);f.querySelector('[data-said]').textContent=said;if(ok){f.reset();tick()}};
 tick();setInterval(tick,10000);
 </script></body></html>)HTML";

@@ -268,6 +268,20 @@ You get the rest from [`sensor_node.h`](examples/new_sensor/sensor_node.h): deep
 
 A sensor on another board only has to speak the same [radio protocol](protocol/PROTOCOL.md). It is one header file without any dependencies.
 
+## Starting and stopping motors
+
+The receiver can also give orders to units that switch something, such as our coming motor control units. On its page, such a unit has a Start and a Stop button, and tells why it refused a start.
+
+1. Connect the unit by USB and type `key` in the Serial Monitor. It shows its number and its own key.
+2. Join the receiver's Wi-Fi, open its page and enter both under **Add a motor unit**.
+3. After its next report, press **Start** twice, or **Stop** once.
+
+An order is sent at once, repeated until the unit replies, and given up after 12 seconds for a start or 60 for a stop. Recorded or late starts are refused. [How it works](protocol/PROTOCOL.md#orders-to-motor-units).
+
+**A stop from here is not an emergency stop.** Radio can fail. Every motor needs its own isolator, protection and emergency stop, fitted by a qualified electrician, which work without this. Don't use it for lifts, hoists, or machines that people reach into.
+
+[`examples/new_motor_unit`](examples/new_motor_unit) is the starting point for such a unit. It only switches a light, so you can try orders on the table. None of this has run on real boards yet.
+
 ## Limits and cautions
 
 - **Not a LoRaWAN gateway.** Sensors send to this receiver in their own simple format. For LoRaWAN you need a gateway, such as our [solar one](https://github.com/boodskap/lorawan-gateway), and a network server.
@@ -289,6 +303,7 @@ A snug cardboard box, 145 x 140 x 100 mm inside, with pockets cut from flat ther
 | [`firmware/receiver`](firmware/receiver) | The receiver's program, for the Heltec V3 |
 | [`protocol`](protocol) | What sensors and the receiver say to each other, and the LoRaWAN payload formatter |
 | [`examples/new_sensor`](examples/new_sensor) | Starting point for a new sensor |
+| [`examples/new_motor_unit`](examples/new_motor_unit) | Starting point for a unit that obeys orders, such as a motor unit |
 | [`hardware/stl`](hardware/stl) | The printed case, and the deeper one for the circuit board (`receiver_board_*` and `receiver_button`) |
 | [`hardware/pcb`](hardware/pcb) | The optional circuit board: KiCad project, files for the board maker, parts list |
 | [`hardware/battery-pack-pcb`](hardware/battery-pack-pcb) | A charger board with a temperature sensor for the battery pack of the indoor sensors. Not made or tested |

@@ -35,6 +35,8 @@ inline float asNumber(const sensorlink::Item& item) {
 
 struct Sensor {
   SavedSensor saved = {};
+  bool hasKey = false;         // it speaks only with its own key, and may be given orders
+  uint8_t key[16] = {};
   String thingToken;           // this sensor's Thing token in Boodskap, or empty
   sensorlink::Report latest;
   SettingItems settings;       // as the sensor last told them
@@ -159,6 +161,7 @@ class Sensors {
       saved.name[sizeof(saved.name) - 1] = 0;
       s.saved = saved;
       if (store_.isKey(key("t", i).c_str())) s.thingToken = store_.getString(key("t", i).c_str());
+      s.hasKey = store_.isKey(key("k", i).c_str()) && store_.getBytes(key("k", i).c_str(), s.key, sizeof(s.key)) == sizeof(s.key);
       if (store_.isKey(key("n", i).c_str())) s.lastSequence = s.savedSequence = store_.getULong(key("n", i).c_str());
       if (store_.isKey(key("p", i).c_str())) s.keptPeriodS = store_.getULong(key("p", i).c_str());
       s.askedLorawan = s.keptAsked = store_.isKey(key("g", i).c_str());
@@ -204,8 +207,17 @@ class Sensors {
     return token.isEmpty() ? store_.remove(key("t", i).c_str()) : store_.putString(key("t", i).c_str(), token) == token.length();
   }
 
+  // From now on only messages with this key count for this unit.
+  bool saveKey(size_t i, const uint8_t (&unitKey)[16]) {
+    Sensor& s = all_[i];
+    if (store_.putBytes(key("k", i).c_str(), unitKey, sizeof(unitKey)) != sizeof(unitKey)) return false;
+    memcpy(s.key, unitKey, sizeof(s.key));
+    s.hasKey = true;
+    return true;
+  }
+
   void forget(size_t i) {
-    for (const char* what : {"s", "t", "n", "p", "g"}) {
+    for (const char* what : {"s", "t", "n", "p", "g", "k"}) {
       if (store_.isKey(key(what, i).c_str())) store_.remove(key(what, i).c_str());
     }
     all_[i] = Sensor();

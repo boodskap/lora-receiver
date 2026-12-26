@@ -204,6 +204,15 @@ static const ValueKind kValueKinds[] = {
     {170, "tag_6", "_dbm", "Signal of tag 6", "dBm", 0, false, false},
     {171, "lean_x", "_degrees", "Leans along X", "°", 2, false, false},
     {172, "lean_y", "_degrees", "Leans along Y", "°", 2, false, false},
+    {173, "remote_allowed", "", "Remote control allowed", "", 0, true, false},
+    {174, "tripped", "", "Tripped", "", 0, true, true},
+    {175, "not_obeyed", "", "Motor did not do as it was told", "", 0, true, true},
+    {176, "refused", "", "Why the last start was refused", "", 0, false, false},
+    {177, "starts_24h", "", "Starts in 24 hours", "", 0, false, false},
+    {178, "supply_fault", "", "Fault in the supply", "", 0, true, true},
+    {179, "speed", "_percent", "Speed", "%", 1, false, false},
+    {180, "direction", "", "Direction", "", 0, false, false},
+    {181, "ask_motor", "", "Asks the motor to stop (1) or start (2)", "", 0, false, false},
 };
 enum ValueCode : uint8_t {
   kDistance = 1, kLevel, kVolume, kTemperature, kHumidity, kAirPressure, kWeight, kVoltage, kCurrent, kPower, kEnergy, kFlow, kCount,
@@ -227,6 +236,8 @@ enum ValueCode : uint8_t {
   kTyreTemperature3, kTyreTemperature4, kTyreTemperature5, kTyreTemperature6, kPhase1, kPhase2, kPhase3,
   kTagSignal1, kTagSignal2, kTagSignal3, kTagSignal4, kTagSignal5, kTagSignal6, kLeanX,
   kLeanY,
+  kRemoteAllowed, kTripped, kNotObeyed, kRefusedWhy, kStarts24h, kSupplyFault, kSpeedPercent,
+  kDirection, kAskMotor,
 };
 
 struct SettingKind {
@@ -351,6 +362,14 @@ static const SettingKind kSettingKinds[] = {
     {110, "calibrate", "Calibrate: true value x 100 where the probe is now, 0 for none", "", 0, 1000000, 0},
     {111, "cell_pa_per_ppm", "Gas cell's output, from its certificate", "pA/ppm", 1, 10000000, 0},
     {112, "expansion", "Heat growth of the gauge", "um/m for 1 °C", 0, 50, 0},
+    {113, "rest_s", "Least rest between two starts", "s", 0, 7200, 0},
+    {114, "most_starts", "Most starts in 24 hours", "", 1, 500, 0},
+    {115, "link_loss_min", "Stop after so long without the receiver, 0 to keep running", "minutes", 0, 1440, 0},
+    {116, "proof_s", "Time to prove a start or a stop", "s", 1, 120, 0},
+    {117, "speed_set", "Speed", "1/10 %", 0, 1000, 0},
+    {118, "direction_set", "Direction: 1 forward, -1 backward, 0 none", "", -1, 1, 0},
+    {119, "motor_ma", "Current on the motor's plate", "mA", 0, 2000000, 0},
+    {120, "motor_number", "Number of the motor unit it controls, 0 for none", "", 0, 65535, 0},
 };
 enum SettingCode : uint8_t {
   kPeriodS = 1, kEmptyMm, kFullMm, kCapacityLitres, kOffset, kScale, kThreshold, kBuzzer, kNormalMa, kDryPercent, kMaxRunMin,
@@ -368,6 +387,8 @@ enum SettingCode : uint8_t {
   kStillAlarmMin, kGasType, kHighGasPpb, kLowAirOxygen, kHighAirOxygen, kTagNumber1, kTagNumber2,
   kTagNumber3, kTagNumber4, kTagNumber5, kTagNumber6, kCalibratePh, kCalibrateUsCm, kCalibrateOrpMv,
   kCalibrate, kCellPaPerPpm, kExpansion,
+  kRestS, kMostStarts, kLinkLossMin, kProofS, kSpeedSet, kDirectionSet, kMotorMa,
+  kMotorNumber,
 };
 
 struct ProductKind {
@@ -388,6 +409,8 @@ static const ProductKind kProducts[] = {
     {73, "Turbidity"}, {74, "Cattle"}, {75, "Gas cell"}, {76, "Air quality"}, {77, "Tilt"}, {78, "Crack"}, {79, "Concrete"},
     {80, "River"}, {81, "Shipment"}, {82, "Asset"}, {83, "Vehicle health"}, {84, "Tyres"}, {85, "People"}, {86, "Parking"},
     {87, "Equipment"}, {88, "Tour point"},
+    {89, "Motor"}, {90, "Pump starter"}, {91, "Three-phase motor"}, {92, "Motor button"}, {93, "Star-delta"},
+    {94, "Reversing motor"}, {95, "DC motor"}, {96, "Drive"}, {97, "Heavy motor"},
 };
 enum ProductCode : uint16_t {
   kUnknownProduct = 0, kTankProduct, kFlowProduct, kPumpProduct, kGasProduct, kLeakProduct, kFridgeProduct, kSoilProduct, kPowerProduct,
@@ -402,6 +425,8 @@ enum ProductCode : uint16_t {
   kTurbidityProduct, kCattleProduct, kGasCellProduct, kAirQualityProduct, kTiltProduct, kCrackProduct, kConcreteProduct,
   kRiverProduct, kShipmentProduct, kAssetProduct, kVehicleHealthProduct, kTyreProduct, kPeopleProduct, kParkingProduct,
   kEquipmentProduct, kTourProduct,
+  kMotorProduct, kPumpStarterProduct, kThreePhaseProduct, kMotorButtonProduct, kStarDeltaProduct, kReversingProduct, kDcMotorProduct,
+  kDriveProduct, kHeavyMotorProduct,
 };
 
 inline const ValueKind* valueKind(uint8_t code) {

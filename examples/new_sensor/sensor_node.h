@@ -122,6 +122,15 @@ bool reportNow() __attribute__((weak));
 void reported(bool delivered) __attribute__((weak));
 // Called just before the sensor starts again, to save counts that are only in memory.
 void beforeRestart() __attribute__((weak));
+// For units that have a key of their own, in place of LINK_KEY: 16 bytes.
+const uint8_t* ownKey() __attribute__((weak));
+// For units with a supply of their own, which listen between their reports. Called every
+// SLEEP_STEP_MS, with first = true after each report, when the radio has to be told to listen
+// again. If it is there, the radio stays on.
+void whileWaiting(bool first) __attribute__((weak));
+// Further lines of the set-up over USB: the word, and what follows it. True if it was understood.
+bool obeyToo(const char* word, char* value) __attribute__((weak));
+void helpToo() __attribute__((weak));
 
 #ifndef SLEEP_STEP_MS
 #define SLEEP_STEP_MS 2000  // define it in config.h to look more often, at the cost of battery
@@ -323,16 +332,18 @@ void takeSettings(const sensorlink::Items<sensorlink::kMaxSettings>& wanted) {
 
 // ---------- Home receiver ----------
 
+const uint8_t* linkKey() { return ownKey ? ownKey() : LINK_KEY; }
+
 // Sends a report and waits for the receiver to answer it.
 bool sendAndWait(sensorlink::Report& report, sensorlink::Answer& answer) {
   uint8_t out[sensorlink::kMaxReportSize], in[sensorlink::kMaxAnswerSize];
   report.powerDbm = powerDbm;
-  const size_t size = sensorlink::encode(report, LINK_KEY, out);
+  const size_t size = sensorlink::encode(report, linkKey(), out);
   radio.setOutputPower(powerDbm);
   if (size == 0 || radio.transmit(out, size) != RADIOLIB_ERR_NONE) return false;
   if (radio.receive(in, sizeof(in), ANSWER_WAIT_MS) != RADIOLIB_ERR_NONE) return false;
   const size_t length = radio.getPacketLength();
-  if (length > sizeof(in) || !sensorlink::decode(in, length, LINK_KEY, answer)) return false;
+  if (length > sizeof(in) || !sensorlink::decode(in, length, linkKey(), answer)) return false;
   if (answer.nodeId != report.nodeId || answer.sequence != report.sequence) return false;
   powerDbm = sensorlink::nextPower(powerDbm, true, answer.snrDb, POWER_MIN_DBM, POWER_MAX_DBM);
   return true;
@@ -448,6 +459,7 @@ void showHelp() {
   Serial.println("joineui, deveui      16 hexadecimal digits");
   Serial.println("appkey, nwkkey       32 hexadecimal digits; \"nwkkey none\" for LoRaWAN 1.0");
   Serial.println("defaults             forget all of it");
+  if (helpToo) helpToo();
   Serial.println("restart              start again with the new settings");
 }
 
@@ -469,6 +481,7 @@ bool obey(char* line) {
   if (!strcmp(line, "show")) return showSettings(), true;
   if (!strcmp(line, "help")) return showHelp(), true;
   if (!strcmp(line, "restart")) restart();
+  if (obeyToo && obeyToo(line, value)) return true;
   if (!strcmp(line, "defaults")) {
     useDefaults(next);
   } else if (!strcmp(line, "link")) {
@@ -568,8 +581,11 @@ bool mayReportEarly(uint32_t sleptMs) {
 // tell. Returns true for that last one.
 bool sleepFor(uint32_t ms) {
   const uint32_t start = millis();
+  bool first = true;
   while (millis() - start < ms) {
     stillRunning();
+    if (whileWaiting) whileWaiting(first);
+    first = false;
     lookAfterUsb();
     if (Serial) setUpOverUsb();
     if (reportNow && reportNow() && mayReportEarly(millis() - start)) return true;
@@ -662,7 +678,7 @@ void runNode() {
 
   if (reported) reported(delivered);
 
-  if (radioReady) radio.sleep();
+  if (radioReady && !whileWaiting) radio.sleep();
   uint32_t periodS = setting(sensorlink::kPeriodS);
   // Save the battery when it is low, and when the gateway has not let the sensor in for a while.
   const bool shutOut = viaLorawan && !lorawan.isActivated() && failuresInARow >= 6;
