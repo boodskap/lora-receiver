@@ -10,8 +10,8 @@ It does not matter what a sensor measures. Each report says what is in it, so a 
 
 ![The circuit board with the Heltec board plugged on](docs/images/pcb_assembled.png)
 
-> [!IMPORTANT]
-> This is a first prototype. The programs compile and their logic is tested on a computer, but nothing has run on real boards yet, and it has not sent to a live Boodskap Space. Have someone qualified check the design before you use it.
+> [!NOTE]
+> This is an open-source prototype, shared for you to build, learn from and improve. The programs are tested on a computer, and trying them on real boards is the next step. Please review the design for your own needs and use it at your own discretion. If you build one, we'd love to hear how it goes.
 
 ## What it does
 
